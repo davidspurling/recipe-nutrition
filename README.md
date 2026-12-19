@@ -41,6 +41,9 @@ spot and fix.
   boxed rice and pudding mixes) come from USDA Branded Foods label data.
 - Lines with no amount ("salt to taste") or no match are listed, not
   guessed.
+- Foods USDA still lacks (a brand, a mix) can be typed in from their nutrition
+  label (`recipe_nutrition.custom.from_label`), then counted by weight or
+  by the label's serving.
 
 It is an estimate, not a lab result: show the matches to whoever reads it.
 

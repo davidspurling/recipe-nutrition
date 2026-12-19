@@ -38,15 +38,30 @@ its own food, and its grams per whole item:
     [parts.2709168]   # Lemon, raw
     zest = { fdc_id = 167749, grams = 6 }    # Lemon peel, raw
     juice = { fdc_id = 167747, grams = 48 }  # Lemon juice, raw
+
+A fifth table holds custom foods typed in from a nutrition label (see
+custom.py), with the label's values per serving. A name points to one
+with custom instead of fdc_id:
+
+    [custom."Whipped topping, store brand"]
+    serving_grams = 9
+    serving = "2 tbsp"
+    calories = 25
+    fat_g = 1.5             # also saturated_fat_g, carbs_g, fiber_g,
+    sugars_g = 2            # protein_g, sodium_mg, cholesterol_mg
+
+    [foods."cool whip"]
+    custom = "Whipped topping, store brand"
 """
 import tomllib
 from dataclasses import dataclass, field
 from importlib import resources
 
+from recipe_nutrition.custom import CustomFoodError, from_label
 from recipe_nutrition.units import normalize_unit
 
-KNOWN_KEYS = {"fdc_id", "volume_fdc_id", "portions_from", "grams", "note"}
-KNOWN_TABLES = {"foods", "twins", "sizes", "parts"}
+KNOWN_KEYS = {"fdc_id", "volume_fdc_id", "portions_from", "grams", "note", "custom"}
+KNOWN_TABLES = {"foods", "twins", "sizes", "parts", "custom"}
 # A part's name and the words in a line that ask for it.
 PART_WORDS = {"zest": {"zest", "zested", "peel", "rind"}, "juice": {"juice", "juiced"}}
 
@@ -58,6 +73,7 @@ class Override:
     portions_from: int | None = None
     grams: dict = field(default_factory=dict)
     note: str | None = None
+    custom: str | None = None    # a custom food's name, instead of fdc_id
 
 
 @dataclass
@@ -70,11 +86,13 @@ class Part:
 @dataclass
 class Overrides:
     """foods: {ingredient name: Override}; twins: {fdc_id: twin fdc_id};
-    sizes: {fdc_id: {unit: grams in one}}; parts: {fdc_id: {part name: Part}}."""
+    sizes: {fdc_id: {unit: grams in one}}; parts: {fdc_id: {part name: Part}};
+    custom: {custom food name, lowercase: CustomFood}."""
     foods: dict = field(default_factory=dict)
     twins: dict = field(default_factory=dict)
     sizes: dict = field(default_factory=dict)
     parts: dict = field(default_factory=dict)
+    custom: dict = field(default_factory=dict)
 
     def set_food(self, name, fdc_id):
         """Count every line naming this ingredient as this food.
@@ -96,6 +114,22 @@ class Overrides:
             raise OverrideError("set_size: fdc_id must be an FDC ID")
         table = parse_grams("set_size", str(fdc_id), {unit: grams})
         self.sizes.setdefault(fdc_id, {}).update(table)
+
+    def set_custom_food(self, name, food):
+        """Count every line naming this ingredient as this custom food
+        (a CustomFood from custom.from_label).
+
+        Like set_food, it replaces any entry for the name. The food is
+        kept by its own name, so several names can share it.
+        """
+        name = name.strip(" .").lower()
+        if not name:
+            raise OverrideError("set_custom_food: the ingredient name is empty")
+        if not hasattr(food, "per_100g"):
+            raise OverrideError(f"set_custom_food: {name}: food must be a CustomFood")
+        key = food.name.lower()
+        self.custom[key] = food
+        self.foods[name] = Override(custom=key)
 
 
 class OverrideError(Exception):
@@ -130,7 +164,26 @@ def load_overrides(*paths):
             if not key.isdigit() or not isinstance(value, dict):
                 raise OverrideError(f"{path}: parts: '{key}' must be an FDC ID with part tables")
             result.parts[int(key)] = parse_parts(path, key, value)
+        for key, value in data.get("custom", {}).items():
+            result.custom[key.strip().lower()] = parse_custom(path, key, value)
+    for name, entry in result.foods.items():
+        if entry.custom is not None and entry.custom not in result.custom:
+            raise OverrideError(f"foods.{name}: custom food '{entry.custom}' is not in a [custom] table")
     return result
+
+
+def parse_custom(path, key, table):
+    """A CustomFood from a [custom."name"] table of label values."""
+    if not isinstance(table, dict):
+        raise OverrideError(f"{path}: custom.{key}: must be a table of label values")
+    values = dict(table)
+    values.pop("note", None)
+    serving_grams = values.pop("serving_grams", None)
+    serving = values.pop("serving", None)
+    try:
+        return from_label(key, serving_grams, serving, **values)
+    except CustomFoodError as error:
+        raise OverrideError(f"{path}: custom.{key}: {error}") from error
 
 
 def parse_parts(path, key, table):
@@ -210,8 +263,15 @@ def parse_entry(path, name, entry):
         note=entry.get("note"),
         grams=parse_grams(path, name, entry.get("grams", {})),
     )
+    custom = entry.get("custom")
+    if custom is not None:
+        others = set(entry) - {"custom", "note"}
+        if not isinstance(custom, str) or others:
+            raise OverrideError(f"{path}: {name}: custom takes a custom food's name and nothing else but a note")
+        override.custom = custom.strip().lower()
+        return override
     if override.fdc_id is None and override.portions_from is None and not override.grams:
-        raise OverrideError(f"{path}: {name}: set fdc_id, portions_from or grams")
+        raise OverrideError(f"{path}: {name}: set fdc_id, portions_from, grams or custom")
     if override.volume_fdc_id is not None and override.fdc_id is None:
         raise OverrideError(f"{path}: {name}: volume_fdc_id needs fdc_id for weights and counts")
     return override

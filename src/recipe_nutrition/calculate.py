@@ -56,12 +56,15 @@ class LineResult:
 
     nutrients: {key: amount in this line}; a key is absent when the
         USDA food has no value for it.
+    custom: the custom food's name when the line counted one (then
+        fdc_id is None and description is that name).
     """
     item: Item
     counted: bool
     reason: str | None = None
     fdc_id: int | None = None
     description: str | None = None
+    custom: str | None = None
     grams: float | None = None
     how: str | None = None
     nutrients: dict = field(default_factory=dict)
@@ -201,10 +204,63 @@ def find_part(item, parts):
     return best_name, parts[best_name]
 
 
+def middle_quantity(item, notes):
+    """The line's amount; the middle of a range ("1-2 tbsp"), with a note."""
+    quantity = item.quantity
+    if quantity is not None and item.quantity_max is not None and item.quantity_max != quantity:
+        quantity = (float(quantity) + float(item.quantity_max)) / 2
+        notes.append("range: used the middle")
+    return quantity
+
+
+def line_grams(item, quantity, portions, override_grams):
+    """(grams, how) for the line, or raise NotCounted."""
+    # "2 limes": the ingredient's own name can be its counting word ("1 lime").
+    item_words = [normalize_unit(item.name.split()[-1])]
+    line_words = text_words(item.text or item.name)
+    drained = drained_can_grams(item, quantity, portions, override_grams, line_words)
+    if drained is not None:
+        return drained
+    if item.per_item_quantity is not None:
+        each, how = to_grams(item.per_item_quantity, normalize_unit(item.per_item_unit), portions,
+                             override_grams, item_words, line_words)
+        if quantity is None:
+            raise NotCounted("no amount")
+        return float(quantity) * each, f"{how}, each"
+    return to_grams(quantity, normalize_unit(item.unit), portions, override_grams, item_words, line_words)
+
+
+def analyze_custom_line(item, food, result):
+    """Fill result for a line counted as a custom food (from a label)."""
+    result.custom = food.name
+    result.description = food.name
+    quantity = middle_quantity(item, result.notes)
+    try:
+        grams, how = line_grams(item, quantity, food.portions(), food.grams())
+    except NotCounted as reason:
+        result.reason = str(reason).replace("USDA ", "label ")
+        return result
+    # to_grams names every portion a USDA one; this one is the label's.
+    how = how.replace("USDA portion: ", "label serving: ").replace("override: ", "label serving: ")
+    factor = grams / 100
+    for key, amount in food.per_100g.items():
+        result.nutrients[key] = amount * factor
+    result.notes.append("from a nutrition label")
+    result.counted = True
+    result.grams = grams
+    result.how = how
+    return result
+
+
 def analyze_line(item, db, overrides):
     """Return the LineResult for one Item."""
     result = LineResult(item=item, counted=False)
     override = overrides.foods.get(item.name.strip(" .").lower())
+    if override is not None and override.custom is not None:
+        food = overrides.custom.get(override.custom)
+        if food is None:
+            raise ValueError(f"override for '{item.name}': custom food '{override.custom}' is not in the overrides")
+        return analyze_custom_line(item, food, result)
 
     fdc_id = item.fdc_id
     if override is not None and override.fdc_id is not None:
@@ -245,29 +301,9 @@ def analyze_line(item, db, overrides):
     if part is not None:
         override_grams["count"] = part.grams
     portions = db.portions(portions_id)
-    # "2 limes": the ingredient's own name can be its counting word ("1 lime").
-    item_words = [normalize_unit(item.name.split()[-1])]
-    line_words = text_words(item.text or item.name)
-
-    quantity = item.quantity
-    if quantity is not None and item.quantity_max is not None and item.quantity_max != quantity:
-        quantity = (float(quantity) + float(item.quantity_max)) / 2
-        result.notes.append("range: used the middle")
-
+    quantity = middle_quantity(item, result.notes)
     try:
-        drained = drained_can_grams(item, quantity, portions, override_grams, line_words)
-        if drained is not None:
-            grams, how = drained
-        elif item.per_item_quantity is not None:
-            each, how = to_grams(item.per_item_quantity, normalize_unit(item.per_item_unit), portions,
-                                 override_grams, item_words, line_words)
-            if quantity is None:
-                raise NotCounted("no amount")
-            grams = float(quantity) * each
-            how = f"{how}, each"
-        else:
-            grams, how = to_grams(quantity, normalize_unit(item.unit), portions, override_grams, item_words,
-                                  line_words)
+        grams, how = line_grams(item, quantity, portions, override_grams)
     except NotCounted as reason:
         result.reason = str(reason)
         return result
