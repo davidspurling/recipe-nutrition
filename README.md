@@ -37,11 +37,11 @@ spot and fix.
 - An override table (`src/recipe_nutrition/data/overrides.toml`) fixes the
   parser's food choices and adds portion weights USDA lacks. Its header
   explains each table. Callers can load their own on top.
-- Foods USDA lacks (a brand, a mix) can be typed in from their nutrition
-  label (`recipe_nutrition.custom.from_label`), then counted by weight or
-  by the label's serving.
 - Lines with no amount ("salt to taste") or no match are listed, not
   guessed.
+- Foods USDA still lacks (a brand, a mix) can be typed in from their nutrition
+  label (`recipe_nutrition.custom.from_label`), then counted by weight or
+  by the label's serving.
 
 It is an estimate, not a lab result: show the matches to whoever reads it.
 
