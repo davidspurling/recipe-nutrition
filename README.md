@@ -1,18 +1,54 @@
 # recipe-nutrition
 
-Estimate recipe nutrition from ingredient lines with a local copy of USDA
-FoodData Central. Gives calories, protein, fat, saturated fat, carbs, fiber,
-sugars, sodium and cholesterol for a recipe, with each line's match and the
-lines it could not count. It is an estimate: check the matches.
+[![Tests](https://github.com/davidspurling/recipe-nutrition/actions/workflows/tests.yml/badge.svg)](https://github.com/davidspurling/recipe-nutrition/actions/workflows/tests.yml)
+
+Estimate a recipe's nutrition from its ingredient lines, using a local copy
+of USDA FoodData Central. It gives calories, protein, fat, saturated fat,
+carbs, fiber, sugars, sodium and cholesterol, the USDA food and grams used
+for each line, and the lines it could not count.
+
+**Built with:** Python 3.11+, SQLite,
+[ingredient-parser-nlp](https://pypi.org/project/ingredient-parser-nlp/),
+pytest, ruff and GitHub Actions.
+
+**In use:** written for
+[family-recipes](https://github.com/davidspurling/family-recipes), a Flask
+site for a family's recipe collection, whose recipe pages show an estimate
+from it. The matching rules and the override table were tuned on that
+site's real recipes (about 3,800 ingredient lines, 87% counted).
+
+## Why this exists
+
+Online nutrition analyzers send your recipe to a service, limit how many
+you can run, or guess without saying so: of the ones we tried, some dropped
+lines silently and some matched the wrong food. This package runs offline
+against USDA's own data and shows its work, so a wrong match is easy to
+spot and fix.
+
+## What it does
+
+- Reads each line with ingredient-parser-nlp, which also suggests a USDA
+  food.
+- Turns the amount into grams: by weight, by volume with the food's USDA
+  portion weights, or by count ("2 large eggs", "1 (15 oz) can").
+- Follows cooking rules a plain lookup misses. Chicken or rice by the cup
+  is counted as cooked, by weight as raw. A drained can counts the drained
+  weight. "1 lime, juiced" counts only the juice.
+- An override table (`src/recipe_nutrition/data/overrides.toml`) fixes the
+  parser's food choices and adds portion weights USDA lacks. Its header
+  explains each table. Callers can load their own on top.
+- Lines with no amount ("salt to taste") or no match are listed, not
+  guessed.
+
+It is an estimate, not a lab result: show the matches to whoever reads it.
 
 ## Install
 
 ```
-pip install ".[nlp]"
+pip install "recipe-nutrition[nlp] @ git+https://github.com/davidspurling/recipe-nutrition@v0.1.0"
 ```
 
-The `nlp` extra brings the ingredient parser (ingredient-parser-nlp), which
-reads the lines and suggests a USDA food for each. Python 3.11 or newer.
+The `nlp` extra brings the ingredient parser.
 
 ## Build the database
 
@@ -26,20 +62,44 @@ into `usda_data/`:
 Then:
 
 ```
-pip install -e .
 recipe-nutrition-import usda_data/fdc.sqlite usda_data/*.zip
 ```
 
 The database is about 42 MB. It is not part of the package: build it once
-and point the app at the file.
+and point your app at the file.
 
-## Override table
+## Use it
 
-`src/recipe_nutrition/data/overrides.toml` fixes the parser's food choices
-and adds portion weights USDA lacks. Its header explains each table. Pass
-your own on top with `load_default_overrides("mine.toml")` and
-`Estimator(path, overrides=...)`.
+```python
+from recipe_nutrition.adapters.ingredient_parser_nlp import parse_line
+from recipe_nutrition.calculate import analyze
+from recipe_nutrition.foods import FoodDatabase
+from recipe_nutrition.overrides import load_default_overrides
+
+db = FoodDatabase("usda_data/fdc.sqlite")
+items = []
+for line in ["2 cups flour", "1 cup butter", "2 large eggs"]:
+    item = parse_line(line)
+    if item is not None:
+        items.append(item)
+result = analyze(items, db, load_default_overrides(), servings=24)
+
+print(round(result.per_serving["energy_kcal"]))
+for line in result.lines:
+    print(line.item.text, "|", line.description, "|", line.grams, "|", line.reason)
+```
+
+## Run the tests
+
+```
+pip install -e ".[nlp,test]" ruff
+ruff check .
+pytest
+```
+
+The tests build a small database of their own, so they don't need the USDA
+download.
 
 ## License
 
-MIT
+MIT. USDA FoodData Central data is in the public domain.

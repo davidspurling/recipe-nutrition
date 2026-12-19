@@ -1,0 +1,33 @@
+# Runs the linter and every test on each push and pull request: on Python
+# 3.12 (what the family recipe site runs) and 3.11 (the oldest version the
+# package supports). The README's badge shows the result of the latest run.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      # The nlp extra too, so the ingredient-parser-nlp adapter is tested
+      - name: Install the package, its extras and the linter
+        run: pip install -e ".[nlp,test]" ruff
+
+      - name: Lint (settings in pyproject.toml)
+        run: ruff check .
+
+      - name: Tests
+        run: pytest
