@@ -1,4 +1,5 @@
 """Add up a recipe's nutrition from its ingredients."""
+import re
 from dataclasses import dataclass, field
 
 from recipe_nutrition.foods import (
@@ -12,7 +13,7 @@ from recipe_nutrition.foods import (
 )
 from recipe_nutrition.grams import NotCounted, to_grams
 from recipe_nutrition.overrides import Overrides
-from recipe_nutrition.units import normalize_unit
+from recipe_nutrition.units import is_volume, normalize_unit
 
 # Reported nutrients: key -> USDA nutrient IDs, first one present wins.
 # Energy has its own rule (energy_per_100g).
@@ -147,14 +148,33 @@ def nutrients_per_100g(values, twin_values):
     return result, notes
 
 
+RAW_OR_COOKED_WORD = re.compile(r"\b(uncooked|raw|dry|cooked)\b", re.IGNORECASE)
+
+
+def use_cooked(item):
+    """For a food with raw and cooked forms: is this line the cooked one?
+
+    The line's own first such word decides ("1 cup uncooked rice", "4 cups
+    cooked chicken (or 1.5 lbs raw)"); else by volume means cooked, by
+    weight or count means raw.
+    """
+    match = RAW_OR_COOKED_WORD.search(item.text or item.name)
+    if match is not None:
+        return match.group(1).lower() == "cooked"
+    return is_volume(normalize_unit(item.unit))
+
+
 def analyze_line(item, db, overrides):
     """Return the LineResult for one Item."""
     result = LineResult(item=item, counted=False)
-    override = overrides.foods.get(item.name.strip().lower())
+    override = overrides.foods.get(item.name.strip(" .").lower())
 
     fdc_id = item.fdc_id
     if override is not None and override.fdc_id is not None:
         fdc_id = override.fdc_id
+        if override.volume_fdc_id is not None and use_cooked(item):
+            fdc_id = override.volume_fdc_id
+            result.notes.append("counted as cooked")
     if fdc_id is None:
         result.reason = "no USDA match"
         return result

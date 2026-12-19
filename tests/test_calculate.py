@@ -148,3 +148,26 @@ def test_name_grams_beat_food_size(db):
     )
     result = analyze([Item(name="Rotel", quantity=1, unit="can", fdc_id=7)], db, overrides)
     assert result.lines[0].grams == 283.0
+
+
+# Food 1 stands in for "raw" (cup 125 g), food 5 for "cooked" (cup 244 g).
+RAW_OR_COOKED = Overrides(foods={"rice": Override(fdc_id=1, volume_fdc_id=5)})
+
+
+@pytest.mark.parametrize("item, expected", [
+    (Item(name="rice", quantity=1, unit="cup", text="1 cup rice"), 5),
+    (Item(name="rice", quantity=1, unit="lb", text="1 lb rice"), 1),
+    (Item(name="rice", quantity=1, unit="cup", text="1 cup uncooked rice"), 1),
+    (Item(name="rice", quantity=1, unit="cup", text="1 cup dry rice"), 1),
+    (Item(name="rice", quantity=8, unit="oz", text="8 oz cooked rice"), 5),
+    (Item(name="rice", quantity=4, unit="cup", text="4 cups cooked rice (or 1 cup raw)"), 5),
+])
+def test_raw_by_weight_cooked_by_volume(db, item, expected):
+    line = analyze([item], db, RAW_OR_COOKED).lines[0]
+    assert line.fdc_id == expected
+    assert ("counted as cooked" in line.notes) == (expected == 5)
+
+
+def test_name_with_trailing_period_finds_override(db):
+    line = analyze([Item(name="rice.", quantity=1, unit="cup")], db, RAW_OR_COOKED).lines[0]
+    assert line.fdc_id == 5

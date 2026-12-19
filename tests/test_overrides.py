@@ -95,3 +95,9 @@ def test_sizes_table_needs_unit_grams(tmp_path):
     path = write(tmp_path, '[sizes]\n333281 = 411\n')
     with pytest.raises(OverrideError, match="unit = grams"):
         load_overrides(path)
+
+
+def test_volume_fdc_id_needs_fdc_id(tmp_path):
+    path = write(tmp_path, '[foods.rice]\nvolume_fdc_id = 2\ngrams = { cup = 1 }\n')
+    with pytest.raises(OverrideError, match="volume_fdc_id needs fdc_id"):
+        load_overrides(path)

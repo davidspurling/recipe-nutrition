@@ -5,12 +5,17 @@ names it):
 
     [foods."flour"]
     fdc_id = 789890          # the food to use instead of the match
+    volume_fdc_id = 168878   # the food when measured by volume (cups, spoons)
     portions_from = 169761   # take portion weights from this food instead
     grams = { cup = 125, count = 2 }   # grams in one unit; "count" = one item
     note = "why"             # for people; ignored by the code
 
 Every key is optional except that an entry must set at least one of
 fdc_id, portions_from or grams. Unknown keys are an error.
+
+volume_fdc_id is for foods bought raw but measured cooked: "1 lb chicken"
+is raw, "2 cups chicken" is cooked. A line that says "uncooked", "raw" or
+"dry" always uses fdc_id; one that says "cooked" uses volume_fdc_id. The first such word wins.
 
 A second table names a twin for a food, whatever the recipe calls it: a
 very similar food whose portion weights are used, and whose nutrient
@@ -32,13 +37,14 @@ from importlib import resources
 
 from recipe_nutrition.units import normalize_unit
 
-KNOWN_KEYS = {"fdc_id", "portions_from", "grams", "note"}
+KNOWN_KEYS = {"fdc_id", "volume_fdc_id", "portions_from", "grams", "note"}
 KNOWN_TABLES = {"foods", "twins", "sizes"}
 
 
 @dataclass
 class Override:
     fdc_id: int | None = None
+    volume_fdc_id: int | None = None
     portions_from: int | None = None
     grams: dict = field(default_factory=dict)
     note: str | None = None
@@ -88,7 +94,7 @@ def missing_foods(overrides, db):
     """Return a message for every FDC ID in overrides that db lacks."""
     problems = []
     for name, entry in overrides.foods.items():
-        for key in ("fdc_id", "portions_from"):
+        for key in ("fdc_id", "volume_fdc_id", "portions_from"):
             fdc_id = getattr(entry, key)
             if fdc_id is not None and db.food(fdc_id) is None:
                 problems.append(f"foods.{name}: {key} {fdc_id} is not in the database")
@@ -113,12 +119,15 @@ def parse_entry(path, name, entry):
         raise OverrideError(f"{path}: {name}: unknown keys {sorted(unknown)}")
     override = Override(
         fdc_id=entry.get("fdc_id"),
+        volume_fdc_id=entry.get("volume_fdc_id"),
         portions_from=entry.get("portions_from"),
         note=entry.get("note"),
         grams=parse_grams(path, name, entry.get("grams", {})),
     )
     if override.fdc_id is None and override.portions_from is None and not override.grams:
         raise OverrideError(f"{path}: {name}: set fdc_id, portions_from or grams")
+    if override.volume_fdc_id is not None and override.fdc_id is None:
+        raise OverrideError(f"{path}: {name}: volume_fdc_id needs fdc_id for weights and counts")
     return override
 
 

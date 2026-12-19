@@ -202,6 +202,34 @@ fdc_id = 175036   # matched tacos
 grams = { count = 24 }
 note = "Tortillas, ready-to-bake or -fry, corn; small street-taco size about 24 g"
 
+# --- Raw by weight, cooked by volume (David, 2026-12-19) ---------------------
+# "1 lb chicken" is raw; "2 cups chicken" is cooked. "uncooked", "raw" or
+# "dry" in the line means raw; "cooked" means cooked.
+
+[foods."chicken"]
+fdc_id = 171052          # Chicken, broilers or fryers, meat only, raw
+volume_fdc_id = 171054   # ... meat only, cooked, roasted (cup 140 g)
+
+[foods."chicken (chunks)"]
+fdc_id = 171052
+volume_fdc_id = 171054
+
+[foods."white rice"]
+fdc_id = 168877          # Rice, white, long-grain, regular, raw, enriched
+volume_fdc_id = 168878   # ... enriched, cooked
+
+[foods."long grain rice"]
+fdc_id = 168877
+volume_fdc_id = 168878
+
+[foods."long grain white rice"]
+fdc_id = 168877
+volume_fdc_id = 168878
+
+[foods."extra long grain white rice"]
+fdc_id = 168877
+volume_fdc_id = 168878
+
 # --- Twins ---------------------------------------------------------------
 # A food borrows its twin's portion weights and any nutrients it lacks
 # (Foundation foods often have no measures, no energy or no sodium).
