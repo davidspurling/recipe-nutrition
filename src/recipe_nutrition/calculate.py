@@ -1,0 +1,205 @@
+"""Add up a recipe's nutrition from its ingredients."""
+from dataclasses import dataclass, field
+
+from recipe_nutrition.foods import (
+    CARBS,
+    CARBS_BY_SUMMATION,
+    ENERGY,
+    ENERGY_ATWATER_GENERAL,
+    ENERGY_ATWATER_SPECIFIC,
+    FAT,
+    PROTEIN,
+)
+from recipe_nutrition.grams import NotCounted, to_grams
+from recipe_nutrition.overrides import Overrides
+from recipe_nutrition.units import normalize_unit
+
+# Reported nutrients: key -> USDA nutrient IDs, first one present wins.
+# Energy has its own rule (energy_per_100g).
+NUTRIENTS = {
+    "protein_g": [PROTEIN],
+    "fat_g": [FAT],
+    "saturated_fat_g": [1258],
+    "carbs_g": [CARBS, CARBS_BY_SUMMATION],
+    "fiber_g": [1079],
+    "sugars_g": [2000, 1063],
+    "sodium_mg": [1093],
+    "cholesterol_mg": [1253],
+}
+ENERGY_KEY = "energy_kcal"
+
+
+@dataclass
+class Item:
+    """One ingredient line, already split into parts.
+
+    quantity_max: top of a range ("1-2 tbsp"); the middle is used.
+    per_item_quantity / per_item_unit: the size of each item, e.g. the
+        14.5 oz in "1 (14.5 oz) can"; then grams = quantity x that size.
+    fdc_id: the matcher's food; the override table can replace it.
+    text: the original line, for reports.
+    """
+    name: str
+    quantity: float | None = None
+    unit: str | None = None
+    quantity_max: float | None = None
+    per_item_quantity: float | None = None
+    per_item_unit: str | None = None
+    fdc_id: int | None = None
+    text: str | None = None
+
+
+@dataclass
+class LineResult:
+    """What one line added, or why it was not counted.
+
+    nutrients: {key: amount in this line}; a key is absent when the
+        USDA food has no value for it.
+    """
+    item: Item
+    counted: bool
+    reason: str | None = None
+    fdc_id: int | None = None
+    description: str | None = None
+    grams: float | None = None
+    how: str | None = None
+    nutrients: dict = field(default_factory=dict)
+    notes: list = field(default_factory=list)
+
+
+@dataclass
+class RecipeResult:
+    """Totals for the counted lines.
+
+    incomplete: {key: [line text, ...]} for counted lines whose food has
+        no value for that nutrient, so the total is too low.
+    """
+    lines: list
+    totals: dict
+    servings: float | None = None
+    per_serving: dict | None = None
+    incomplete: dict = field(default_factory=dict)
+
+    @property
+    def not_counted(self):
+        return [line for line in self.lines if not line.counted]
+
+
+def energy_per_100g(values):
+    """Return (kcal per 100 g, note) or (None, None).
+
+    Uses Energy, else the Atwater values, else 9 x fat + 4 x protein +
+    4 x carbs. Some Foundation foods (butter, oils) have no energy value.
+    """
+    for nutrient_id in (ENERGY, ENERGY_ATWATER_SPECIFIC, ENERGY_ATWATER_GENERAL):
+        if nutrient_id in values:
+            return values[nutrient_id], None
+    fat = values.get(FAT)
+    protein = values.get(PROTEIN)
+    carbs = values.get(CARBS, values.get(CARBS_BY_SUMMATION))
+    if fat is None or protein is None or carbs is None:
+        return None, None
+    return 9 * fat + 4 * protein + 4 * carbs, "calories worked out from fat, protein and carbs"
+
+
+def analyze_line(item, db, overrides):
+    """Return the LineResult for one Item."""
+    result = LineResult(item=item, counted=False)
+    override = overrides.foods.get(item.name.strip().lower())
+
+    fdc_id = item.fdc_id
+    if override is not None and override.fdc_id is not None:
+        fdc_id = override.fdc_id
+    if fdc_id is None:
+        result.reason = "no USDA match"
+        return result
+    food = db.food(fdc_id)
+    if food is None:
+        if override is not None and override.fdc_id == fdc_id:
+            raise ValueError(f"override for '{item.name}': food {fdc_id} is not in the database")
+        result.reason = f"food {fdc_id} is not in the database"
+        return result
+    result.fdc_id = fdc_id
+    result.description = food.description
+
+    portions_id = overrides.portions.get(fdc_id, fdc_id)
+    override_grams = None
+    if override is not None:
+        if override.portions_from is not None:
+            portions_id = override.portions_from
+        override_grams = override.grams
+    if portions_id != fdc_id and db.food(portions_id) is None:
+        raise ValueError(f"override for '{item.name}': portions food {portions_id} is not in the database")
+    portions = db.portions(portions_id)
+    # "2 limes": the ingredient's own name can be its counting word ("1 lime").
+    item_words = [normalize_unit(item.name.split()[-1])]
+
+    quantity = item.quantity
+    if quantity is not None and item.quantity_max is not None and item.quantity_max != quantity:
+        quantity = (float(quantity) + float(item.quantity_max)) / 2
+        result.notes.append("range: used the middle")
+
+    try:
+        if item.per_item_quantity is not None:
+            each, how = to_grams(item.per_item_quantity, normalize_unit(item.per_item_unit), portions,
+                                 override_grams, item_words)
+            if quantity is None:
+                raise NotCounted("no amount")
+            grams = float(quantity) * each
+            how = f"{how}, each"
+        else:
+            grams, how = to_grams(quantity, normalize_unit(item.unit), portions, override_grams, item_words)
+    except NotCounted as reason:
+        result.reason = str(reason)
+        return result
+
+    values = db.nutrients(fdc_id)
+    factor = grams / 100
+    kcal, note = energy_per_100g(values)
+    if kcal is not None:
+        result.nutrients[ENERGY_KEY] = kcal * factor
+    if note:
+        result.notes.append(note)
+    for key, nutrient_ids in NUTRIENTS.items():
+        for nutrient_id in nutrient_ids:
+            if nutrient_id in values:
+                result.nutrients[key] = values[nutrient_id] * factor
+                break
+
+    result.counted = True
+    result.grams = grams
+    result.how = how
+    return result
+
+
+def analyze(items, db, overrides=None, servings=None):
+    """Add up the nutrition of a list of Items.
+
+    db: a FoodDatabase. overrides: from load_overrides, or None.
+    servings: divide the totals by this for per_serving, if given.
+    """
+    if overrides is None:
+        overrides = Overrides()
+    if servings is not None and servings <= 0:
+        raise ValueError("servings must be more than 0")
+
+    keys = [ENERGY_KEY] + list(NUTRIENTS)
+    totals = {key: 0.0 for key in keys}
+    incomplete = {}
+    lines = []
+    for item in items:
+        line = analyze_line(item, db, overrides)
+        lines.append(line)
+        if not line.counted:
+            continue
+        for key in keys:
+            if key in line.nutrients:
+                totals[key] += line.nutrients[key]
+            else:
+                incomplete.setdefault(key, []).append(item.text or item.name)
+
+    per_serving = None
+    if servings is not None:
+        per_serving = {key: value / servings for key, value in totals.items()}
+    return RecipeResult(lines=lines, totals=totals, servings=servings, per_serving=per_serving,
+                        incomplete=incomplete)

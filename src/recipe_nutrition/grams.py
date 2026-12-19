@@ -1,0 +1,88 @@
+"""Turn an amount of a food into grams."""
+from recipe_nutrition.units import COUNT_WORDS, MASS_GRAMS, VOLUME_TSP, is_mass, is_volume
+
+
+class NotCounted(Exception):
+    """This amount can't be turned into grams; the message says why."""
+
+
+def to_grams(quantity, unit, portions, override_grams=None, item_words=()):
+    """Return (grams, how) for quantity of unit, or raise NotCounted.
+
+    unit: a standard unit name from units.normalize_unit, or None for a
+        plain count ("2 eggs").
+    portions: the food's Portions from FoodDatabase.portions.
+    override_grams: {unit or "count": grams in one} from the override
+        table; checked first.
+    item_words: extra counting words for a plain count, e.g. "lime" for
+        "1 lime", tried after units.COUNT_WORDS.
+    how: a short note on the conversion used, for checking results.
+    """
+    if quantity is None:
+        raise NotCounted("no amount")
+    quantity = float(quantity)
+
+    key = unit if unit is not None else "count"
+    if override_grams and key in override_grams:
+        return quantity * override_grams[key], f"override: {override_grams[key]} g per {key}"
+
+    if is_mass(unit):
+        return quantity * MASS_GRAMS[unit], unit
+
+    if is_volume(unit):
+        return volume_to_grams(quantity, unit, portions)
+
+    if unit is None:
+        portion = find_count_portion(portions, COUNT_WORDS + list(item_words))
+        if portion is not None:
+            return quantity * portion.grams, f"USDA portion: {portion.text}"
+        raise NotCounted("no amount per item in USDA portions")
+
+    portion = find_portion(portions, unit)
+    if portion is not None:
+        return quantity * portion.grams, f"USDA portion: {portion.text}"
+    raise NotCounted(f"no USDA portion for '{unit}'")
+
+
+def volume_to_grams(quantity, unit, portions):
+    """Use the food's own portion in that unit, else any volume portion."""
+    portion = find_portion(portions, unit)
+    if portion is not None:
+        return quantity * portion.grams, f"USDA portion: {portion.text}"
+    for portion in portions:
+        other = portion.words[0]
+        if is_volume(other):
+            grams_per_tsp = portion.grams / VOLUME_TSP[other]
+            grams = quantity * VOLUME_TSP[unit] * grams_per_tsp
+            return grams, f"USDA portion: {portion.text}, converted from {other}"
+    raise NotCounted(f"no USDA volume portion for '{unit}'")
+
+
+def find_portion(portions, word):
+    """First portion whose first word is word, else whose second word is.
+
+    The second word counts only after a word that is not a unit: "each
+    large" is a large one, but "cup slices" is not a slice.
+    """
+    for portion in portions:
+        if portion.words[0] == word:
+            return portion
+    for portion in portions:
+        first = portion.words[0]
+        if len(portion.words) > 1 and portion.words[1] == word and not is_volume(first) and not is_mass(first):
+            return portion
+    return None
+
+
+def find_count_portion(portions, words):
+    """The portion for one whole item, trying words in order.
+
+    Every word of the portion must be a counting word, so "medium" and
+    "each large" count but "medium single serving bag" does not.
+    """
+    allowed = set(words)
+    for word in words:
+        for portion in portions:
+            if word in portion.words and set(portion.words) <= allowed:
+                return portion
+    return None

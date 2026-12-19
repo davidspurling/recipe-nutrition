@@ -1,0 +1,113 @@
+import pytest
+
+from recipe_nutrition.calculate import Item, analyze
+from recipe_nutrition.overrides import Override, Overrides
+
+
+def test_totals_and_per_serving(db):
+    items = [
+        Item(name="flour", quantity=2, unit="cups", fdc_id=1, text="2 cups flour"),
+        Item(name="eggs", quantity=2, unit="large", fdc_id=4, text="2 large eggs"),
+    ]
+    result = analyze(items, db, servings=4)
+
+    # 250 g flour at 364 kcal/100 g + 100 g egg at 143.
+    assert result.totals["energy_kcal"] == pytest.approx(910 + 143)
+    assert result.totals["sodium_mg"] == pytest.approx(5 + 142)
+    assert result.per_serving["energy_kcal"] == pytest.approx((910 + 143) / 4)
+    assert result.not_counted == []
+
+
+def test_energy_falls_back_to_atwater(db):
+    result = analyze([Item(name="milk", quantity=1, unit="cup", fdc_id=5)], db)
+    assert result.totals["energy_kcal"] == pytest.approx(61 * 2.44)
+
+
+def test_energy_computed_when_food_has_none(db):
+    # Foundation butter has no energy value; portions come from SR butter.
+    overrides = Overrides(foods={"butter": Override(portions_from=3)})
+    result = analyze([Item(name="butter", quantity=1, unit="tbsp", fdc_id=2)], db, overrides)
+
+    line = result.lines[0]
+    assert line.counted
+    assert line.grams == pytest.approx(14.2)
+    expected = (9 * 81 + 4 * 1 + 4 * 0) * 0.142
+    assert result.totals["energy_kcal"] == pytest.approx(expected)
+    assert "calories worked out from fat, protein and carbs" in line.notes
+    # Foundation butter has no sodium, so the total is marked incomplete.
+    assert result.incomplete["sodium_mg"] == ["butter"]
+
+
+def test_portions_map_works_for_any_name(db):
+    overrides = Overrides(portions={2: 3})
+    items = [
+        Item(name="unsalted butter", quantity=1, unit="stick", fdc_id=2),
+        Item(name="cold butter", quantity=2, unit="tbsp", fdc_id=2),
+    ]
+    result = analyze(items, db, overrides)
+    assert [line.grams for line in result.lines] == [113.0, pytest.approx(28.4)]
+
+
+def test_portions_map_to_unknown_food_fails(db):
+    overrides = Overrides(portions={2: 999})
+    with pytest.raises(ValueError, match="portions food 999"):
+        analyze([Item(name="butter", quantity=1, unit="tbsp", fdc_id=2)], db, overrides)
+
+
+def test_count_by_the_food_name(db):
+    # FNDDS lime has no "medium" or "large", only "1 lime".
+    result = analyze([Item(name="limes", quantity=2, fdc_id=8)], db)
+    assert result.lines[0].grams == 134.0
+
+
+def test_count_with_no_matching_portion(db):
+    result = analyze([Item(name="tomatoes", quantity=1, fdc_id=7)], db)
+    assert result.lines[0].reason == "no amount per item in USDA portions"
+
+
+def test_pinch_is_a_volume(db):
+    result = analyze([Item(name="flour", quantity=1, unit="pinch", fdc_id=1)], db)
+    assert result.lines[0].grams == pytest.approx(125 / 48 / 16)
+
+
+def test_override_replaces_the_match(db):
+    overrides = Overrides(foods={"flour": Override(fdc_id=1)})
+    result = analyze([Item(name="Flour", quantity=1, unit="cup", fdc_id=6)], db, overrides)
+    assert result.lines[0].description == "Flour, wheat, all-purpose"
+    assert result.lines[0].grams == 125.0
+
+
+def test_range_uses_the_middle(db):
+    result = analyze([Item(name="flour", quantity=1, quantity_max=3, unit="cup", fdc_id=1)], db)
+    assert result.lines[0].grams == 250.0
+    assert "range: used the middle" in result.lines[0].notes
+
+
+def test_per_item_size(db):
+    item = Item(name="tomatoes", quantity=2, unit="can", per_item_quantity=14.5, per_item_unit="oz", fdc_id=7)
+    result = analyze([item], db)
+    assert result.lines[0].grams == pytest.approx(2 * 14.5 * 28.3495, abs=0.01)
+
+
+def test_lines_not_counted_say_why(db):
+    items = [
+        Item(name="salt", fdc_id=1, text="salt to taste"),
+        Item(name="cool whip", quantity=1, unit="cup", text="1 cup cool whip"),
+        Item(name="flour", quantity=1, unit="can", fdc_id=1, text="1 can flour"),
+    ]
+    result = analyze(items, db)
+
+    reasons = [line.reason for line in result.not_counted]
+    assert reasons == ["no amount", "no USDA match", "no USDA portion for 'can'"]
+    assert result.totals["energy_kcal"] == 0
+
+
+def test_override_with_unknown_food_fails(db):
+    overrides = Overrides(foods={"flour": Override(fdc_id=999)})
+    with pytest.raises(ValueError, match="food 999 is not in the database"):
+        analyze([Item(name="flour", quantity=1, unit="cup")], db, overrides)
+
+
+def test_servings_must_be_positive(db):
+    with pytest.raises(ValueError):
+        analyze([], db, servings=0)

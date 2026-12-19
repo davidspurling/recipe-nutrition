@@ -1,0 +1,116 @@
+# Fixes for wrong or missing matches. See overrides.py for the format.
+# Names are lowercase, as recipe lines name the ingredient.
+# Seeded 2026-12-19 from the family-recipes match test (BACKLOG.md).
+
+# --- Wrong matches -------------------------------------------------------
+
+[foods."flour"]
+fdc_id = 790018   # matched soy flour
+note = "Flour, wheat, all-purpose, unenriched, unbleached"
+
+[foods."water"]
+fdc_id = 173647   # matched water convolvulus (a vegetable)
+note = "Beverages, water, tap, drinking"
+
+[foods."boiling water"]
+fdc_id = 173647
+
+[foods."cold water"]
+fdc_id = 173647
+
+[foods."warm water"]
+fdc_id = 173647
+
+[foods."ice-cold water"]
+fdc_id = 173647
+
+[foods."baking powder"]
+fdc_id = 172803   # matched baobab powder
+note = "Leavening agents, baking powder, double-acting, sodium aluminum sulfate"
+
+[foods."cinnamon"]
+fdc_id = 171320   # matched cinnamon sugar
+note = "Spices, cinnamon, ground"
+
+[foods."paprika"]
+fdc_id = 171329   # matched raw Hungarian peppers
+note = "Spices, paprika"
+
+[foods."smoked paprika"]
+fdc_id = 171329   # no match
+
+[foods."nutmeg"]
+fdc_id = 171326   # matched nutmeg butter oil
+note = "Spices, nutmeg, ground"
+
+[foods."chicken broth"]
+fdc_id = 174536   # matched dry bouillon powder
+note = "Soup, chicken broth, ready-to-serve"
+
+[foods."beef broth"]
+fdc_id = 171538   # matched dry bouillon cubes
+note = "Soup, beef broth or bouillon canned, ready-to-serve"
+
+[foods."corn starch"]
+fdc_id = 169698   # matched gluten-free rolls
+note = "Cornstarch"
+
+[foods."mustard"]
+fdc_id = 172234   # matched mustard greens
+note = "Mustard, prepared, yellow"
+
+[foods."hamburger"]
+fdc_id = 2705854  # matched hamburger bun
+note = "Beef, ground"
+
+[foods."crushed red pepper flakes"]
+fdc_id = 170932   # matched sweet red pepper
+note = "Spices, pepper, red or cayenne"
+
+[foods."cocoa"]
+fdc_id = 169593   # matched hot chocolate
+note = "Cocoa, dry powder, unsweetened"
+
+[foods."bacon"]
+fdc_id = 168277   # matched beef bacon
+note = "Pork, cured, bacon, unprepared"
+
+# --- No match ------------------------------------------------------------
+
+[foods."kosher salt"]
+fdc_id = 173468
+note = "Salt, table (kosher salt is lighter per spoon; brands differ)"
+
+[foods."oil"]
+fdc_id = 2710180
+note = "Vegetable oil, NFS"
+
+[foods."mayo"]
+fdc_id = 171009
+note = "Salad dressing, mayonnaise, regular"
+
+[foods."cool whip"]
+fdc_id = 170868
+note = "Dessert topping, semi solid, frozen"
+
+# --- Portion weights by food ---------------------------------------------
+# Foundation foods with no household measures borrow an SR Legacy food's.
+
+[portions]
+789828 = 173430   # Butter, stick, unsalted <- Butter, without salt
+790508 = 173410   # Butter, stick, salted <- Butter, salted
+1104647 = 169230  # Garlic, raw <- Garlic, raw (SR)
+746775 = 173468   # Salt, table, iodized <- Salt, table
+790018 = 168936   # Flour, wheat, all-purpose <- Wheat flour, all-purpose (SR)
+2346386 = 170859  # Cream, heavy <- Cream, fluid, heavy whipping
+748967 = 171287   # Eggs, Grade A, Large <- Egg, whole, raw, fresh
+2258588 = 170427  # Peppers, bell, green <- Peppers, sweet, green, raw
+2258590 = 170108  # Peppers, bell, red <- Peppers, sweet, red, raw
+2346405 = 169988  # Celery, raw <- Celery, raw (SR)
+790646 = 170000   # Onions, yellow, raw <- Onions, raw
+2346409 = 167762  # Strawberries, raw <- Strawberries, raw (SR)
+2346395 = 170182  # Nuts, pecans, halves <- Nuts, pecans
+2346394 = 170187  # Nuts, walnuts, English <- Nuts, walnuts, english
+170032 = 170026   # Potatoes, raw, skin <- Potatoes, flesh and skin, raw
+170899 = 328637   # Cheese, cheddar, sharp, sliced <- Cheese, cheddar (cup shredded)
+2758986 = 171009  # Mayonnaise, Regular <- Salad dressing, mayonnaise, regular

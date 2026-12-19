@@ -1,0 +1,43 @@
+# Standard start for every project's .gitignore (from the shared
+# github-publish skill). Copy it whole, then add the project's own entries
+# below the last section. Don't drop a section because the project doesn't
+# use it yet: it's a safety net.
+
+# Secrets and local environment
+.env
+.env.*
+*.ppk
+*.pem
+id_*
+
+# Real personal data: never commit
+local_data/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Logs
+logs/
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Claude Code: its settings and its notes on this project (kept out of the public repo)
+.claude/
+CLAUDE.md
+BACKLOG.md
+HANDOFF.md
+
+# USDA downloads and the built database (large; rebuilt by the import)
+usda_data/
+*.sqlite

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recipe-nutrition"
+version = "0.0.1"
+description = "Estimate recipe nutrition from ingredient lines with a local copy of USDA FoodData Central."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+# 3.11+: tomllib for the override table; ingredient-parser-nlp 2.10 needs it too.
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+nlp = ["ingredient-parser-nlp>=2.10"]
+test = ["pytest>=8"]
+
+[project.scripts]
+recipe-nutrition-import = "recipe_nutrition.usda_import:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+recipe_nutrition = ["data/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# Linter settings: ruff check .
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["local_data", "usda_data"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I"]       # pycodestyle, Pyflakes, import order
