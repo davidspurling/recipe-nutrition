@@ -1,7 +1,8 @@
 """Run the calculator over every recipe in a family-recipes database copy.
 
 Usage: python coverage_report.py <recipe.db> <fdc.sqlite> <out.csv>
-Prints how many lines were counted and the commonest reasons and names
+Skips recipes in SKIP_CATEGORIES (not food). Prints how many lines were
+counted and the commonest reasons and names
 for lines that were not. Writes one row per line to out.csv (real family
 data: keep it in local_data/).
 """
@@ -16,11 +17,17 @@ from recipe_nutrition.calculate import analyze
 from recipe_nutrition.foods import FoodDatabase
 from recipe_nutrition.overrides import load_default_overrides, missing_foods
 
+# Recipe categories that are not food, compared case-insensitively.
+SKIP_CATEGORIES = {"household stuff"}
+
 
 def recipe_lines(recipe_db):
     conn = sqlite3.connect(recipe_db)
     for recipe_id, text in conn.execute("SELECT recipe_id, recipe_json FROM recipe_tbl"):
         recipe = json.loads(text)
+        category = recipe.get("recipeCategory") or ""
+        if category.strip().lower() in SKIP_CATEGORIES:
+            continue
         lines = []
         for line in recipe.get("recipeIngredient") or []:
             line = line.strip()
