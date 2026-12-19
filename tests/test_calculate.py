@@ -38,8 +38,8 @@ def test_energy_computed_when_food_has_none(db):
     assert result.incomplete["sodium_mg"] == ["butter"]
 
 
-def test_portions_map_works_for_any_name(db):
-    overrides = Overrides(portions={2: 3})
+def test_twin_portions_work_for_any_name(db):
+    overrides = Overrides(twins={2: 3})
     items = [
         Item(name="unsalted butter", quantity=1, unit="stick", fdc_id=2),
         Item(name="cold butter", quantity=2, unit="tbsp", fdc_id=2),
@@ -48,9 +48,9 @@ def test_portions_map_works_for_any_name(db):
     assert [line.grams for line in result.lines] == [113.0, pytest.approx(28.4)]
 
 
-def test_portions_map_to_unknown_food_fails(db):
-    overrides = Overrides(portions={2: 999})
-    with pytest.raises(ValueError, match="portions food 999"):
+def test_twin_not_in_database_fails(db):
+    overrides = Overrides(twins={2: 999})
+    with pytest.raises(ValueError, match="twin of 2: food 999"):
         analyze([Item(name="butter", quantity=1, unit="tbsp", fdc_id=2)], db, overrides)
 
 
@@ -111,3 +111,40 @@ def test_override_with_unknown_food_fails(db):
 def test_servings_must_be_positive(db):
     with pytest.raises(ValueError):
         analyze([], db, servings=0)
+
+
+def test_twin_fills_missing_nutrients(db):
+    # Foundation butter (2) has no energy or sodium; SR butter (3) has both.
+    overrides = Overrides(twins={2: 3})
+    result = analyze([Item(name="butter", quantity=1, unit="tbsp", fdc_id=2)], db, overrides)
+
+    line = result.lines[0]
+    assert line.nutrients["energy_kcal"] == pytest.approx(717 * 0.142)
+    assert line.nutrients["sodium_mg"] == pytest.approx(11 * 0.142)
+    # The food's own values still win.
+    assert line.nutrients["fat_g"] == pytest.approx(81 * 0.142)
+    assert line.nutrients["protein_g"] == pytest.approx(1 * 0.142)
+    assert "from the twin food: calories, sodium_mg" in line.notes
+    assert "sodium_mg" not in result.incomplete
+
+
+def test_food_size_gives_grams_per_can(db):
+    overrides = Overrides(sizes={7: {"can": 411.0}})
+    result = analyze([Item(name="diced tomatoes", quantity=2, unit="cans", fdc_id=7)], db, overrides)
+    assert result.lines[0].grams == 822.0
+
+
+def test_recipe_size_beats_food_size(db):
+    overrides = Overrides(sizes={7: {"can": 411.0}})
+    item = Item(name="tomatoes", quantity=1, unit="can", per_item_quantity=28, per_item_unit="oz", fdc_id=7)
+    result = analyze([item], db, overrides)
+    assert result.lines[0].grams == pytest.approx(28 * 28.3495, abs=0.01)
+
+
+def test_name_grams_beat_food_size(db):
+    overrides = Overrides(
+        foods={"rotel": Override(grams={"can": 283.0})},
+        sizes={7: {"can": 411.0}},
+    )
+    result = analyze([Item(name="Rotel", quantity=1, unit="can", fdc_id=7)], db, overrides)
+    assert result.lines[0].grams == 283.0

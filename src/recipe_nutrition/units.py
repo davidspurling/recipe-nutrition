@@ -61,11 +61,26 @@ ALIASES = {
     "l": "liter",
     "liters": "liter",
     "litre": "liter",
+    "pkg": "package",
+    "pkgs": "package",
+    "pk": "package",
+    "pkt": "packet",
+    "env": "envelope",
+}
+
+# Units that hold a given amount: "1 can (15 oz)" means 15 oz in each can.
+CONTAINER_UNITS = {
+    "bag", "bottle", "box", "can", "carton", "container", "envelope",
+    "jar", "package", "packet", "pouch", "stick", "tub",
 }
 
 # Words that name one whole item when a line has no unit ("2 eggs").
 # Tried in this order against the food's portions.
 COUNT_WORDS = ["medium", "large", "each", "whole", "small", "fruit", "item", "piece"]
+
+# Sizes of one item: "1 large onion". When the food has no portion of that
+# size, one item of any size is used, with a note.
+SIZE_WORDS = {"small", "medium", "large", "jumbo"}
 
 
 def normalize_unit(text):
@@ -88,10 +103,29 @@ def normalize_unit(text):
     word = word.lower()
     if word in ALIASES:
         return ALIASES[word]
+    # "9 oz tub" (the parser's "oz tubs"): the weight is the amount.
+    # "large clove", "small boxes": the last word is the unit.
+    parts = word.split()
+    if len(parts) > 1 and parts[0] not in ("fl", "fluid"):
+        first = singular(parts[0])
+        if first in MASS_GRAMS or first in VOLUME_TSP:
+            return first
+        return normalize_unit(parts[-1])
+    # "medium-sized" is a size word.
+    for ending in ("-sized", "-size"):
+        if word.endswith(ending) and word[: -len(ending)] in SIZE_WORDS:
+            return word[: -len(ending)]
+    return singular(word)
+
+
+def singular(word):
+    if word in ALIASES:
+        return ALIASES[word]
     if word in MASS_GRAMS or word in VOLUME_TSP:
         return word
-    if word.endswith("ches") or word.endswith("shes") or word.endswith("oes"):
-        return word[:-2]
+    for ending in ("ches", "shes", "xes", "oes"):
+        if word.endswith(ending):
+            return word[:-2]
     if word.endswith("s") and not word.endswith("ss"):
         return word[:-1]
     return word

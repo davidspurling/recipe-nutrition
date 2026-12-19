@@ -93,10 +93,120 @@ note = "Salad dressing, mayonnaise, regular"
 fdc_id = 170868
 note = "Dessert topping, semi solid, frozen"
 
-# --- Portion weights by food ---------------------------------------------
-# Foundation foods with no household measures borrow an SR Legacy food's.
+# --- Canned and boxed goods matched to the wrong food -----------------------
 
-[portions]
+[foods."rotel"]
+fdc_id = 333281   # matched beef kidneys
+grams = { can = 283 }
+note = "Tomatoes, canned, diced (Rotel: 10 oz can)"
+
+[foods."rotel tomatoes"]
+fdc_id = 333281
+grams = { can = 283 }
+
+[foods."water chestnuts"]
+fdc_id = 170067   # matched water convolvulus
+grams = { can = 227 }
+note = "Waterchestnuts, chinese, canned (8 oz can)"
+
+[foods."mandarin oranges"]
+fdc_id = 169924   # matched raw tangerines
+grams = { can = 312 }
+note = "Tangerines (mandarin oranges), canned, light syrup (11 oz can)"
+
+[foods."crushed pineapple"]
+fdc_id = 169126   # matched raw pineapple
+grams = { can = 567 }
+note = "Pineapple, canned, juice pack (20 oz can)"
+
+[foods."crushed pineapples"]
+fdc_id = 169126
+grams = { can = 567 }
+
+[foods."golden mushroom soup"]
+fdc_id = 171155   # matched raw mushrooms; no golden mushroom soup in USDA
+grams = { can = 298 }
+note = "Soup, cream of mushroom, canned, condensed (closest; 10.5 oz can)"
+
+[foods."au jus gravy mix"]
+fdc_id = 171169   # matched canned gravy
+grams = { packet = 28 }
+note = "Gravy, au jus, dry (1 oz packet)"
+
+[foods."oreos"]
+fdc_id = 172718   # matched crumb topping
+grams = { package = 432 }
+note = "Cookies, chocolate sandwich, with creme filling (15.25 oz package)"
+
+[foods."oreo cookies"]
+fdc_id = 172718
+grams = { package = 432 }
+
+[foods."chocolate cake mix"]
+fdc_id = 175055   # matched a frosted cake; USDA has no chocolate cake mix
+grams = { box = 432 }
+note = "Cake, yellow, unenriched, dry mix (closest; 15.25 oz box)"
+
+[foods."cake mix"]
+fdc_id = 175055   # matched prepared angel food cake
+grams = { box = 432 }
+
+[foods."corn"]
+fdc_id = 169214   # matched raw corn; recipe lines with "can" mean canned
+grams = { can = 432 }
+note = "Corn, sweet, yellow, canned, whole kernel, drained (15.25 oz can)"
+
+# --- Common names with no match or no usable measure (batch 2) -------------
+
+[foods."italian seasoning"]
+fdc_id = 171328   # no match; USDA has no blend
+note = "Spices, oregano, dried (closest)"
+
+[foods."seasoned salt"]
+fdc_id = 173468   # no match
+note = "Salt, table (seasoned salt is mostly salt)"
+
+[foods."scallions"]
+fdc_id = 170005   # no match
+note = "Onions, spring or scallions, raw"
+
+[foods."fresh mushrooms"]
+fdc_id = 169251   # no match
+note = "Mushrooms, white, raw"
+
+[foods."fresh ginger"]
+fdc_id = 169231   # no match
+note = "Ginger root, raw"
+
+[foods."roma tomatoes"]
+fdc_id = 170457   # FNDDS tomato has no per-item weight
+grams = { count = 62 }
+note = "Tomatoes, red, ripe, raw: USDA 'Italian tomato' 62 g"
+
+[foods."italian bread crumbs"]
+fdc_id = 172806   # matched Italian bread
+note = "Bread, crumbs, dry, grated, seasoned"
+
+[foods."elbow macaroni"]
+fdc_id = 169736   # matched dry spaghetti (no cup weight)
+grams = { cup = 122 }
+note = "Pasta, dry, enriched: USDA 'cup elbows' 122 g"
+
+[foods."ham"]
+fdc_id = 173864   # matched country ham (no cup weight)
+grams = { cup = 140 }
+note = "Ham, sliced, regular; cup diced about 140 g"
+
+[foods."street taco wraps"]
+fdc_id = 175036   # matched tacos
+grams = { count = 24 }
+note = "Tortillas, ready-to-bake or -fry, corn; small street-taco size about 24 g"
+
+# --- Twins ---------------------------------------------------------------
+# A food borrows its twin's portion weights and any nutrients it lacks
+# (Foundation foods often have no measures, no energy or no sodium).
+
+[twins]
 789828 = 173430   # Butter, stick, unsalted <- Butter, without salt
 790508 = 173410   # Butter, stick, salted <- Butter, salted
 1104647 = 169230  # Garlic, raw <- Garlic, raw (SR)
@@ -114,3 +224,48 @@ note = "Dessert topping, semi solid, frozen"
 170032 = 170026   # Potatoes, raw, skin <- Potatoes, flesh and skin, raw
 170899 = 328637   # Cheese, cheddar, sharp, sliced <- Cheese, cheddar (cup shredded)
 2758986 = 171009  # Mayonnaise, Regular <- Salad dressing, mayonnaise, regular
+
+# --- Standard container sizes by food ---------------------------------------
+# Net weights of common US cans and packages, used when a recipe line gives
+# no size. A size in the line ("1 can (15 oz)") wins.
+
+[sizes]
+333281 = { can = 411 }    # Tomatoes, canned, diced: 14.5 oz
+2685579 = { can = 227 }   # Tomato sauce, canned: 8 oz
+169074 = { can = 227 }    # Tomato sauce, no salt added: 8 oz
+2685580 = { can = 170 }   # Tomato paste: 6 oz
+2705399 = { can = 340 }   # Milk, evaporated: 12 oz
+171275 = { can = 397 }    # Milk, condensed, sweetened: 14 oz
+171541 = { can = 305 }    # Soup, cheese, condensed: 10.75 oz
+171155 = { can = 298 }    # Soup, cream of mushroom, condensed: 10.5 oz
+2709149 = { can = 305 }   # Soup, chicken noodle (condensed): 10.75 oz
+171609 = { can = 411 }    # Soup, chicken broth, low sodium: 14.5 oz
+174536 = { can = 411 }    # Soup, chicken broth: 14.5 oz
+171538 = { can = 411 }    # Soup, beef broth: 14.5 oz
+2709230 = { can = 595 }   # Cherry pie filling: 21 oz
+2709169 = { can = 624 }   # Lemon pie filling: 22 oz
+2709741 = { can = 284 }   # Enchilada sauce, red: 10 oz
+2709742 = { can = 284 }   # Enchilada sauce, green: 10 oz
+2709923 = { can = 418 }   # Corn, creamed: 14.75 oz
+170868 = { tub = 227 }    # Dessert topping (Cool Whip): 8 oz
+171165 = { envelope = 28 }  # Soup, onion, dry mix: 1 oz
+171565 = { package = 25 }   # Gravy, brown, dry: 0.87 oz
+2710005 = { package = 7, envelope = 7 }  # Yeast: 1/4 oz
+2710333 = { package = 340 }   # Chocolate chips: 12 oz
+175054 = { box = 432 }    # Cake, white, dry mix: 15.25 oz
+175055 = { box = 432 }    # Cake, yellow, dry mix: 15.25 oz
+2707598 = { loaf = 567 }  # Bread, white: 20 oz
+174913 = { loaf = 454 }   # Bread, Italian: 16 oz
+172675 = { loaf = 454 }   # Bread, french or vienna: 16 oz
+174911 = { loaf = 454 }   # Bread, french, toasted: 16 oz
+332282 = { jar = 680 }    # Sauce, pasta: 24 oz
+172880 = { jar = 397 }    # Sauce, pizza: 14 oz
+2647438 = { cup = 113 }   # Cheese, monterey jack: USDA SR 'cup, shredded'
+2262072 = { cup = 258, tablespoon = 16 }  # Peanut butter, creamy: SR smooth
+330137 = { cup = 245 }    # Yogurt, Greek, plain, nonfat: 1 cup
+171249 = { cup = 100 }    # Cheese, romano: grated, like parmesan
+173418 = { package = 227, block = 227 }   # Cheese, cream: 8 oz
+168576 = { count = 14 }   # Peppers, jalapeno: USDA SR 'pepper' 14 g
+170499 = { count = 40 }   # Shallots: one shallot, about 40 g
+2706284 = { count = 170 } # Fish, salmon, raw: 6 oz fillet
+2646170 = { count = 174 } # Chicken breast, boneless, skinless: one breast

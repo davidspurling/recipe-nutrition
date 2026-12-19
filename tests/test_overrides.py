@@ -1,6 +1,13 @@
 import pytest
 
-from recipe_nutrition.overrides import OverrideError, load_default_overrides, load_overrides
+from recipe_nutrition.overrides import (
+    Override,
+    OverrideError,
+    Overrides,
+    load_default_overrides,
+    load_overrides,
+    missing_foods,
+)
 
 
 def write(tmp_path, text, name="overrides.toml"):
@@ -47,13 +54,13 @@ def test_bad_grams_fails(tmp_path):
         load_overrides(path)
 
 
-def test_portions_table(tmp_path):
-    path = write(tmp_path, '[portions]\n789828 = 173430\n')
-    assert load_overrides(path).portions == {789828: 173430}
+def test_twins_table(tmp_path):
+    path = write(tmp_path, '[twins]\n789828 = 173430\n')
+    assert load_overrides(path).twins == {789828: 173430}
 
 
-def test_portions_table_needs_ids(tmp_path):
-    path = write(tmp_path, '[portions]\nbutter = 173430\n')
+def test_twins_table_needs_ids(tmp_path):
+    path = write(tmp_path, '[twins]\nbutter = 173430\n')
     with pytest.raises(OverrideError, match="two FDC IDs"):
         load_overrides(path)
 
@@ -66,3 +73,25 @@ def test_unknown_table_fails(tmp_path):
 
 def test_shipped_table_loads():
     assert load_default_overrides().foods
+
+
+def test_missing_foods(db):
+    overrides = Overrides(
+        foods={"flour": Override(fdc_id=1), "cake": Override(fdc_id=998, portions_from=3)},
+        twins={2: 3, 4: 999},
+    )
+    assert missing_foods(overrides, db) == [
+        "foods.cake: fdc_id 998 is not in the database",
+        "twins: 4 = 999: 999 is not in the database",
+    ]
+
+
+def test_sizes_table(tmp_path):
+    path = write(tmp_path, '[sizes]\n333281 = { can = 411, Pkg = 7 }\n')
+    assert load_overrides(path).sizes == {333281: {"can": 411.0, "package": 7.0}}
+
+
+def test_sizes_table_needs_unit_grams(tmp_path):
+    path = write(tmp_path, '[sizes]\n333281 = 411\n')
+    with pytest.raises(OverrideError, match="unit = grams"):
+        load_overrides(path)

@@ -1,5 +1,5 @@
 """Turn an amount of a food into grams."""
-from recipe_nutrition.units import COUNT_WORDS, MASS_GRAMS, VOLUME_TSP, is_mass, is_volume
+from recipe_nutrition.units import COUNT_WORDS, MASS_GRAMS, SIZE_WORDS, VOLUME_TSP, is_mass, is_volume
 
 
 class NotCounted(Exception):
@@ -41,6 +41,15 @@ def to_grams(quantity, unit, portions, override_grams=None, item_words=()):
     portion = find_portion(portions, unit)
     if portion is not None:
         return quantity * portion.grams, f"USDA portion: {portion.text}"
+
+    if unit in SIZE_WORDS:
+        # "1 large avocado" when USDA has only "1 avocado" or "medium".
+        if override_grams and "count" in override_grams:
+            each = override_grams["count"]
+            return quantity * each, f"override: {each} g per count (no '{unit}' size)"
+        portion = find_count_portion(portions, COUNT_WORDS + list(item_words))
+        if portion is not None:
+            return quantity * portion.grams, f"USDA portion: {portion.text} (no '{unit}' size)"
     raise NotCounted(f"no USDA portion for '{unit}'")
 
 

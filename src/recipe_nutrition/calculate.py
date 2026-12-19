@@ -85,21 +85,66 @@ class RecipeResult:
         return [line for line in self.lines if not line.counted]
 
 
-def energy_per_100g(values):
-    """Return (kcal per 100 g, note) or (None, None).
-
-    Uses Energy, else the Atwater values, else 9 x fat + 4 x protein +
-    4 x carbs. Some Foundation foods (butter, oils) have no energy value.
-    """
+def measured_energy(values):
+    """kcal per 100 g from Energy, else the Atwater values, or None."""
     for nutrient_id in (ENERGY, ENERGY_ATWATER_SPECIFIC, ENERGY_ATWATER_GENERAL):
         if nutrient_id in values:
-            return values[nutrient_id], None
+            return values[nutrient_id]
+    return None
+
+
+def computed_energy(values):
+    """9 x fat + 4 x protein + 4 x carbs per 100 g, or None."""
     fat = values.get(FAT)
     protein = values.get(PROTEIN)
     carbs = values.get(CARBS, values.get(CARBS_BY_SUMMATION))
     if fat is None or protein is None or carbs is None:
-        return None, None
-    return 9 * fat + 4 * protein + 4 * carbs, "calories worked out from fat, protein and carbs"
+        return None
+    return 9 * fat + 4 * protein + 4 * carbs
+
+
+def first_value(values, nutrient_ids):
+    for nutrient_id in nutrient_ids:
+        if nutrient_id in values:
+            return values[nutrient_id]
+    return None
+
+
+def nutrients_per_100g(values, twin_values):
+    """Return ({key: amount per 100 g}, notes) for the reported nutrients.
+
+    A nutrient the food lacks comes from its twin, if it has one. Energy:
+    the food's measured value, else the twin's, else worked out from fat,
+    protein and carbs. Some Foundation foods (butter, oils) have none.
+    """
+    result = {}
+    notes = []
+    from_twin = []
+
+    kcal = measured_energy(values)
+    if kcal is None and twin_values:
+        kcal = measured_energy(twin_values)
+        if kcal is not None:
+            from_twin.append("calories")
+    if kcal is None:
+        kcal = computed_energy(values)
+        if kcal is not None:
+            notes.append("calories worked out from fat, protein and carbs")
+    if kcal is not None:
+        result[ENERGY_KEY] = kcal
+
+    for key, nutrient_ids in NUTRIENTS.items():
+        amount = first_value(values, nutrient_ids)
+        if amount is None and twin_values:
+            amount = first_value(twin_values, nutrient_ids)
+            if amount is not None:
+                from_twin.append(key)
+        if amount is not None:
+            result[key] = amount
+
+    if from_twin:
+        notes.append("from the twin food: " + ", ".join(from_twin))
+    return result, notes
 
 
 def analyze_line(item, db, overrides):
@@ -122,14 +167,20 @@ def analyze_line(item, db, overrides):
     result.fdc_id = fdc_id
     result.description = food.description
 
-    portions_id = overrides.portions.get(fdc_id, fdc_id)
-    override_grams = None
+    twin_id = overrides.twins.get(fdc_id)
+    if twin_id is not None and db.food(twin_id) is None:
+        raise ValueError(f"twin of {fdc_id}: food {twin_id} is not in the database")
+    portions_id = fdc_id
+    if twin_id is not None:
+        portions_id = twin_id
+    # Grams per unit: the food's sizes, then the name's own grams on top.
+    override_grams = dict(overrides.sizes.get(fdc_id, {}))
     if override is not None:
         if override.portions_from is not None:
             portions_id = override.portions_from
-        override_grams = override.grams
-    if portions_id != fdc_id and db.food(portions_id) is None:
-        raise ValueError(f"override for '{item.name}': portions food {portions_id} is not in the database")
+            if db.food(portions_id) is None:
+                raise ValueError(f"override for '{item.name}': portions food {portions_id} is not in the database")
+        override_grams.update(override.grams)
     portions = db.portions(portions_id)
     # "2 limes": the ingredient's own name can be its counting word ("1 lime").
     item_words = [normalize_unit(item.name.split()[-1])]
@@ -154,17 +205,14 @@ def analyze_line(item, db, overrides):
         return result
 
     values = db.nutrients(fdc_id)
+    twin_values = {}
+    if twin_id is not None:
+        twin_values = db.nutrients(twin_id)
+    per_100g, notes = nutrients_per_100g(values, twin_values)
     factor = grams / 100
-    kcal, note = energy_per_100g(values)
-    if kcal is not None:
-        result.nutrients[ENERGY_KEY] = kcal * factor
-    if note:
-        result.notes.append(note)
-    for key, nutrient_ids in NUTRIENTS.items():
-        for nutrient_id in nutrient_ids:
-            if nutrient_id in values:
-                result.nutrients[key] = values[nutrient_id] * factor
-                break
+    for key, amount in per_100g.items():
+        result.nutrients[key] = amount * factor
+    result.notes.extend(notes)
 
     result.counted = True
     result.grams = grams

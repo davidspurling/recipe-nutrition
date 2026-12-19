@@ -82,3 +82,16 @@ def test_count_by_item_word():
     portions = [make_portion(None, "undetermined", "1 lime", "60813", 67.0)]
     grams, _ = to_grams(2, None, portions, item_words=["lime"])
     assert grams == 134.0
+
+
+def test_size_without_that_portion_uses_one_item():
+    portions = [make_portion(None, "undetermined", "1 avocado", "60813", 150.0)]
+    grams, how = to_grams(1, "large", portions, item_words=["avocado"])
+    assert grams == 150.0
+    assert "no 'large' size" in how
+
+
+def test_size_word_uses_count_override():
+    grams, how = to_grams(1, "large", [], {"count": 14.0})
+    assert grams == 14.0
+    assert "no 'large' size" in how

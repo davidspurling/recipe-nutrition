@@ -14,7 +14,7 @@ import sys
 from recipe_nutrition.adapters.ingredient_parser_nlp import parse_line
 from recipe_nutrition.calculate import analyze
 from recipe_nutrition.foods import FoodDatabase
-from recipe_nutrition.overrides import load_default_overrides
+from recipe_nutrition.overrides import load_default_overrides, missing_foods
 
 
 def recipe_lines(recipe_db):
@@ -34,6 +34,11 @@ def main():
     recipe_db, fdc_db, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
     db = FoodDatabase(fdc_db)
     overrides = load_default_overrides()
+    problems = missing_foods(overrides, db)
+    if problems:
+        for problem in problems:
+            print(f"error: override table: {problem}", file=sys.stderr)
+        sys.exit(1)
     reasons = collections.Counter()
     names_by_reason = collections.defaultdict(collections.Counter)
     total = 0
