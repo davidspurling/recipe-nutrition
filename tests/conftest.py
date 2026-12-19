@@ -14,6 +14,7 @@ FOODS = [
     (6, "foundation_food", "Cheese, cheddar"),
     (7, "sr_legacy_food", "Tomatoes, canned"),
     (8, "survey_fndds_food", "Lime, raw"),
+    (9, "survey_fndds_food", "Eggnog"),
 ]
 NUTRIENTS = [
     (1008, "Energy", "KCAL"),

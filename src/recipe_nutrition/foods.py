@@ -62,6 +62,31 @@ class FoodDatabase:
             return None
         return Food(*row)
 
+    def search(self, query, limit=20):
+        """Foods whose description has every word of query.
+
+        Case doesn't matter, and a word's plural finds the singular too
+        ("eggs" finds "Egg, whole, raw"). Foods whose description starts
+        with the first word come first ("Egg, whole, raw" before "Eggnog"
+        and "Bread, egg"), then shorter ones: they are usually the plain
+        food ("Butter, without salt" before "Butter, light, stick, with
+        salt"). An empty query finds nothing.
+        """
+        words = [search_word(word) for word in query.lower().split()]
+        words = [word for word in words if word]
+        if not words:
+            return []
+        where = " AND ".join("lower(description) LIKE ?" for _ in words)
+        first = words[0]
+        starts_with_first = ("CASE WHEN lower(description) = ? OR lower(description) LIKE ? "
+                             "OR lower(description) LIKE ? THEN 0 ELSE 1 END")
+        rows = self.conn.execute(
+            f"SELECT fdc_id, data_type, description FROM food WHERE {where} "
+            f"ORDER BY {starts_with_first}, length(description), description LIMIT ?",
+            [f"%{word}%" for word in words] + [first, f"{first},%", f"{first} %", limit],
+        )
+        return [Food(*row) for row in rows]
+
     def nutrients(self, fdc_id):
         """Return {nutrient_id: amount per 100 g}."""
         rows = self.conn.execute(
@@ -81,6 +106,15 @@ class FoodDatabase:
             if portion is not None:
                 result.append(portion)
         return result
+
+
+def search_word(word):
+    """One search word without punctuation or a plural "s" ("eggs," -> "egg")."""
+    word = word.strip(".,;:()\"'")
+    word = word.replace("%", "").replace("_", "")      # LIKE wildcards
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        word = word[:-1]
+    return word
 
 
 def make_portion(amount, unit, description, modifier, gram_weight):

@@ -76,6 +76,27 @@ class Overrides:
     sizes: dict = field(default_factory=dict)
     parts: dict = field(default_factory=dict)
 
+    def set_food(self, name, fdc_id):
+        """Count every line naming this ingredient as this food.
+
+        For fixes kept somewhere other than a TOML file (a website's own
+        table): replaces any entry for the name, file ones included.
+        """
+        name = name.strip(" .").lower()
+        if not name:
+            raise OverrideError("set_food: the ingredient name is empty")
+        if not isinstance(fdc_id, int):
+            raise OverrideError(f"set_food: {name}: fdc_id must be an FDC ID")
+        self.foods[name] = Override(fdc_id=fdc_id)
+
+    def set_size(self, fdc_id, unit, grams):
+        """Grams in one unit of this food ("can", "count" = one item), on top
+        of any sizes it has."""
+        if not isinstance(fdc_id, int):
+            raise OverrideError("set_size: fdc_id must be an FDC ID")
+        table = parse_grams("set_size", str(fdc_id), {unit: grams})
+        self.sizes.setdefault(fdc_id, {}).update(table)
+
 
 class OverrideError(Exception):
     """The override file is not valid."""
