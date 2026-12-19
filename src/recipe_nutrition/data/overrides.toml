@@ -135,7 +135,7 @@ note = "Gravy, au jus, dry (1 oz packet)"
 
 [foods."oreos"]
 fdc_id = 172718   # matched crumb topping
-grams = { package = 432 }
+grams = { package = 432, count = 12 }
 note = "Cookies, chocolate sandwich, with creme filling (15.25 oz package)"
 
 [foods."oreo cookies"]
@@ -161,10 +161,6 @@ note = "Corn, sweet, yellow, canned, whole kernel, drained (15.25 oz can)"
 [foods."italian seasoning"]
 fdc_id = 171328   # no match; USDA has no blend
 note = "Spices, oregano, dried (closest)"
-
-[foods."seasoned salt"]
-fdc_id = 173468   # no match
-note = "Salt, table (seasoned salt is mostly salt)"
 
 [foods."scallions"]
 fdc_id = 170005   # no match
@@ -419,3 +415,223 @@ juice = { fdc_id = 169098, grams = 86 }
 [parts.169097]    # Oranges, raw, all commercial varieties
 zest = { fdc_id = 169103, grams = 9 }
 juice = { fdc_id = 169098, grams = 86 }
+
+# --- Branded foods (USDA Branded Foods, 2026-10-29) ------------------------
+# recipe-nutrition-import keeps only the branded products named here. Label
+# data: kcal for seasonings often rounds to 0, but sodium is there. Grams
+# below are for the container the recipes name; label servings give spoons
+# and cups.
+
+[foods."cajun seasoning"]
+fdc_id = 2544587
+note = "MCCORMICK: CAJUN SEASONING"
+
+# Other Tony's rows give 347 mg sodium per 100 g, a label-entry error.
+[foods."creole seasoning"]
+fdc_id = 2757112
+grams = { teaspoon = 4 }   # 1/4 tsp = 1 g, as on the can
+note = "Tony Chachere's Creole Seasoning"
+
+[foods."seasoning salt"]
+fdc_id = 2617847
+note = "LAWRY'S: THE ORIGINAL SEASONED SALT"
+
+[foods."seasoned salt"]
+fdc_id = 2617847
+
+[foods."steak seasoning"]
+fdc_id = 2656010
+note = "MCCORMICK: MONTREAL STEAK SEASONING"
+
+[foods."accent"]
+fdc_id = 2296255
+note = "ACCENT: FLAVOR ENHANCER (MSG)"
+
+# Hidden Valley dressing mix: 1 oz (28 g) packet, 1.8 g = 1/2 tsp.
+[foods."ranch dressing mix"]
+fdc_id = 2680475
+grams = { packet = 28, envelope = 28, package = 28, teaspoon = 3.6 }
+note = "HIDDEN VALLEY: SALAD DRESSING & SEASONING MIX"
+
+[foods."envelop ranch dressing mix"]
+fdc_id = 2680475
+grams = { count = 28 }
+
+[foods."envelop ranch mix"]
+fdc_id = 2680475
+grams = { count = 28 }
+
+[foods."pk ranch seasoning"]
+fdc_id = 2680475
+grams = { package = 28, count = 28 }
+
+[foods."ranch seasoning"]
+fdc_id = 2680475
+grams = { packet = 28, envelope = 28, package = 28, teaspoon = 3.6, tablespoon = 10.8 }
+
+[foods."bisquick"]
+fdc_id = 2776921
+note = "Bisquick Original Pancake & Baking Mix (1/3 cup = 40 g)"
+
+[foods."original bisquick mix"]
+fdc_id = 2776921
+
+# One envelope of the two in a box.
+[foods."pkg dream whip"]
+fdc_id = 2565983
+grams = { package = 37, envelope = 37, count = 37 }
+note = "DREAM WHIP: WHIPPED TOPPING MIX"
+
+[foods."miracle whip"]
+fdc_id = 2676048
+note = "KRAFT HEINZ: MIRACLE WHIP"
+
+[foods."crisco"]
+fdc_id = 2572335
+note = "CRISCO: ALL-VEGETABLE SHORTENING"
+
+[foods."cheerios"]
+fdc_id = 2614472
+note = "CHEERIOS: TOASTED WHOLE GRAIN OAT CEREAL (1 1/2 cup = 39 g)"
+
+# Rice Krispies: 1 1/2 cups = 40 g.
+[foods."rice krispies cereal"]
+fdc_id = 2721152
+grams = { cup = 27 }
+note = "Kellogg's Rice Krispies Cereal"
+
+[foods."rice krispies"]
+fdc_id = 2721152
+grams = { cup = 27 }
+
+[foods."rice chex cereal"]
+fdc_id = 2776959
+note = "Rice Chex Gluten Free Breakfast Cereal (1 1/3 cup = 40 g)"
+
+[foods."m&m's"]
+fdc_id = 2673374
+grams = { cup = 208 }
+note = "M&M'S: MILK CHOCOLATE CANDIES"
+
+[foods."m&ms"]
+fdc_id = 2673374
+grams = { cup = 208 }
+
+[foods."pkg m&ms"]
+fdc_id = 2673374
+
+# Oreo crumbs: about 100 g a cup.
+[foods."oreo crumbs"]
+fdc_id = 172718
+grams = { cup = 100 }
+
+[foods."oreo pieces"]
+fdc_id = 172718
+
+# King size is 3.29 oz.
+[foods."snickers bars"]
+fdc_id = 169589
+grams = { king-size = 93 }
+
+[foods."hershey chocolate bar"]
+fdc_id = 2667928
+grams = { count = 43, bar = 43 }
+note = "HERSHEY'S: MILK CHOCOLATE BARS (1 bar = 43 g)"
+
+[foods."hershey"]
+fdc_id = 2667928
+grams = { count = 43, bar = 43 }
+
+[foods."pkg pepperoni"]
+fdc_id = 174575
+grams = { package = 170, count = 170 }   # a 6 oz package
+
+[foods."lil' smokies"]
+fdc_id = 2598579
+grams = { package = 397 }   # 14 oz package
+note = "SABRETT: LIL SMOKIES COCKTAIL FRANKS"
+
+[foods."flour tortillas burrito size"]
+fdc_id = 2657277
+grams = { package = 567 }   # 8 tortillas
+note = "MISSION: FLOUR BURRITO TORTILLAS"
+
+[foods."crescent rolls"]
+fdc_id = 2778771
+grams = { package = 227 }
+note = "Pillsbury Original Crescent Rolls, 8 count"
+
+[foods."biscuits"]
+fdc_id = 2778766
+grams = { can = 462 }
+note = "Pillsbury Grands! Flaky Layers Original Biscuits, 8 count"
+
+[foods."four-cheese ravioli"]
+fdc_id = 2614705
+note = "BUITONI: FOUR CHEESE RAVIOLI"
+
+[foods."frozen ravioli"]
+fdc_id = 2614705
+
+# About 12 pieces in a 9 oz package.
+[foods."pkgs refrigerator cheese ravioli"]
+fdc_id = 2614705
+grams = { package = 255, count = 255 }
+
+[foods."frozen cheese tortellini"]
+fdc_id = 2595029
+note = "BUITONI: THREE CHEESE TORTELLINI"
+
+[foods."spanish rice a roni"]
+fdc_id = 2483253
+grams = { box = 192 }
+note = "RICE-A-RONI: SPANISH RICE"
+
+[foods."red beans and rice"]
+fdc_id = 2680506
+grams = { box = 226 }
+note = "ZATARAIN'S: RED BEANS & RICE MIX"
+
+# Jell-O pudding mixes: small box 3.4-3.9 oz, large box 5.9 oz.
+[foods."cook chocolate pudding"]
+fdc_id = 2565971
+grams = { box = 167 }
+note = "JELL-O: CHOCOLATE INSTANT PUDDING, large box"
+
+[foods."instant jello chocolate pudding"]
+fdc_id = 2565962
+grams = { box = 110 }
+note = "JELL-O: CHOCOLATE INSTANT PUDDING, small box"
+
+[foods."pistachio instantpudding"]
+fdc_id = 2679018
+grams = { box = 96 }
+note = "JELL-O: PISTACHIO INSTANT PUDDING"
+
+[foods."instant vanilla pudding"]
+fdc_id = 2565963
+grams = { box = 96 }
+note = "JELL-O: VANILLA INSTANT PUDDING, small box"
+
+[foods."jell-o"]
+fdc_id = 2679119
+grams = { box = 85, package = 85 }
+note = "JELL-O: STRAWBERRY GELATIN DESSERT, 3 oz box"
+
+[foods."jell-o any red flavor"]
+fdc_id = 2679119
+grams = { package = 170 }   # the larger 6 oz box
+
+[foods."knorr vegetable mix"]
+fdc_id = 2678604
+grams = { package = 40 }
+note = "KNORR: VEGETABLE RECIPE MIX"
+
+[foods."land o' lakes white american cheese"]
+fdc_id = 2676036
+note = "KRAFT: WHITE AMERICAN SINGLES (no Land O'Lakes product in USDA)"
+
+[foods."velveeta processed cheese"]
+fdc_id = 2676032
+grams = { cup = 140 }
+note = "VELVEETA: ORIGINAL, cubed"

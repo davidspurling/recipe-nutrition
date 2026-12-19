@@ -15,7 +15,7 @@ pytest, ruff and GitHub Actions.
 [family-recipes](https://github.com/davidspurling/family-recipes), a Flask
 site for a family's recipe collection, whose recipe pages show an estimate
 from it. The matching rules and the override table were tuned on that
-site's real recipes (about 3,800 ingredient lines, 87% counted).
+site's real recipes (about 3,800 ingredient lines, 89% counted).
 
 ## Why this exists
 
@@ -37,6 +37,8 @@ spot and fix.
 - An override table (`src/recipe_nutrition/data/overrides.toml`) fixes the
   parser's food choices and adds portion weights USDA lacks. Its header
   explains each table. Callers can load their own on top.
+- Brand-name products (Bisquick, ranch dressing mix, Cajun seasoning,
+  boxed rice and pudding mixes) come from USDA Branded Foods label data.
 - Lines with no amount ("salt to taste") or no match are listed, not
   guessed.
 
@@ -45,7 +47,7 @@ It is an estimate, not a lab result: show the matches to whoever reads it.
 ## Install
 
 ```
-pip install "recipe-nutrition[nlp] @ git+https://github.com/davidspurling/recipe-nutrition@v0.1.0"
+pip install "recipe-nutrition[nlp] @ git+https://github.com/davidspurling/recipe-nutrition@v0.2.0"
 ```
 
 The `nlp` extra brings the ingredient parser.
@@ -58,6 +60,8 @@ into `usda_data/`:
 - Foundation Foods
 - SR Legacy (April 2018)
 - FNDDS 2021-2023 (Survey Foods, October 2024)
+- Branded Foods (about 450 MB), for brand-name products such as seasoning
+  blends and boxed mixes
 
 Then:
 
@@ -65,8 +69,13 @@ Then:
 recipe-nutrition-import usda_data/fdc.sqlite usda_data/*.zip
 ```
 
+The Branded Foods zip has several hundred thousand products, so only the
+ones the override table names are imported (`--overrides FILE` adds yours).
 The database is about 42 MB. It is not part of the package: build it once
 and point your app at the file.
+
+`tools/branded_index.py` builds a small search index of the branded
+products (brand, name, serving, package weight, kcal) for choosing them.
 
 ## Use it
 

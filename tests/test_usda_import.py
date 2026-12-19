@@ -3,7 +3,7 @@ import zipfile
 
 import pytest
 
-from recipe_nutrition.usda_import import UsdaDataError, build
+from recipe_nutrition.usda_import import UsdaDataError, build, package_grams, serving_text
 
 FOOD = """fdc_id,data_type,description,food_category_id,publication_date
 100,sr_legacy_food,"Beef, ground, 80% lean meat / 20% fat, raw",13,2019-04-01
@@ -115,3 +115,78 @@ def test_missing_csv_fails(tmp_path):
 def test_missing_zip_fails(tmp_path):
     with pytest.raises(UsdaDataError, match="not found"):
         build(str(tmp_path / "fdc.sqlite"), [str(tmp_path / "nope.zip")])
+
+
+BRANDED_FOOD = """fdc_id,data_type,description,food_category_id,publication_date
+500,branded_food,RANCH SEASONING MIX,,2024-01-01
+501,branded_food,OTHER PRODUCT,,2024-01-01
+"""
+BRANDED_DETAILS = (
+    "fdc_id,brand_owner,brand_name,subbrand_name,gtin_upc,ingredients,not_a_significant_source_of,"
+    "serving_size,serving_size_unit,household_serving_fulltext,branded_food_category,data_source,"
+    "package_weight\n"
+    "500,Big Food Co,Hidden Hill,,1,,,2.0,g,1 tsp,Seasoning,GDSN,1 oz/28 g\n"
+    "501,Big Food Co,,,2,,,15.0,ml,1 Tbsp (15 ml),Oils,GDSN,\n"
+)
+BRANDED_NUTRIENT = """id,fdc_id,nutrient_id,amount,data_points,derivation_id
+1,500,1008,300,,
+2,501,1008,800,,
+"""
+
+
+def make_branded_zip(path):
+    files = {
+        "food.csv": BRANDED_FOOD,
+        "branded_food.csv": BRANDED_DETAILS,
+        "nutrient.csv": NUTRIENT,
+        "food_nutrient.csv": BRANDED_NUTRIENT,
+    }
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, text in files.items():
+            archive.writestr(f"FoodData_Central_branded_food_csv_2026-10-29/{name}", text)
+    return str(path)
+
+
+def test_branded_keeps_only_listed_products(tmp_path):
+    db_path = str(tmp_path / "fdc.sqlite")
+    report = build(db_path, [make_zip(tmp_path / "sr.zip"), make_branded_zip(tmp_path / "b.zip")],
+                   branded_ids={100, 500})
+
+    assert report["b.zip"]["foods"] == 1
+    conn = sqlite3.connect(db_path)
+    assert conn.execute("SELECT description FROM food WHERE fdc_id = 500").fetchone() == (
+        "HIDDEN HILL: RANCH SEASONING MIX",)
+    assert conn.execute("SELECT count(*) FROM food WHERE fdc_id = 501").fetchone() == (0,)
+    portions = conn.execute(
+        "SELECT amount, unit, description, gram_weight FROM portion WHERE fdc_id = 500 ORDER BY rowid").fetchall()
+    assert portions == [(None, None, "1 tsp", 2.0), (1.0, "package", None, 28.0)]
+    assert conn.execute("SELECT amount FROM food_nutrient WHERE fdc_id = 500").fetchone() == (300,)
+
+
+def test_branded_product_not_found_fails(tmp_path):
+    with pytest.raises(UsdaDataError, match="999"):
+        build(str(tmp_path / "fdc.sqlite"), [make_branded_zip(tmp_path / "b.zip")], branded_ids={500, 999})
+
+
+def test_branded_zip_needs_listed_products(tmp_path):
+    with pytest.raises(UsdaDataError, match="names no products"):
+        build(str(tmp_path / "fdc.sqlite"), [make_branded_zip(tmp_path / "b.zip")])
+
+
+@pytest.mark.parametrize("text, grams", [
+    ("1 oz/28 g", 28), ("8 ONZ", 8 * 28.3495), ("340 GRM", 340), ("30 LBR", 30 * 453.592),
+    ("16 oz/1 lbs/453 g", 453), ("12 oz", 12 * 28.3495), ("20 fl oz/1.25 PT/591 mL", None), ("", None), ("1 1N", None),
+])
+def test_package_grams(text, grams):
+    if grams is None:
+        assert package_grams(text) is None
+    else:
+        assert package_grams(text) == pytest.approx(grams)
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("1 Tbsp (8 g)", "1 tbsp (8 g)"), ("1/4 tsp.", "1/4 tsp."), ("1 1/2 cup (39g)", "1.5 cup (39g)"),
+    ("51", None), ("2.0 ONZ", "2.0 onz"), ("", None), ("Cinnamon Chex", None),
+])
+def test_serving_text(text, expected):
+    assert serving_text(text) == expected

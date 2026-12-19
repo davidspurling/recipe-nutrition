@@ -152,6 +152,24 @@ def parse_parts(path, key, table):
     return result
 
 
+def all_fdc_ids(overrides):
+    """Every FDC ID the overrides name, in any table."""
+    ids = set()
+    for entry in overrides.foods.values():
+        for fdc_id in (entry.fdc_id, entry.volume_fdc_id, entry.portions_from):
+            if fdc_id is not None:
+                ids.add(fdc_id)
+    for fdc_id, twin in overrides.twins.items():
+        ids.add(fdc_id)
+        ids.add(twin)
+    ids.update(overrides.sizes)
+    for fdc_id, parts in overrides.parts.items():
+        ids.add(fdc_id)
+        for part in parts.values():
+            ids.add(part.fdc_id)
+    return ids
+
+
 def missing_foods(overrides, db):
     """Return a message for every FDC ID in overrides that db lacks."""
     problems = []
