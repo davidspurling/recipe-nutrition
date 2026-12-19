@@ -230,6 +230,21 @@ volume_fdc_id = 168878
 fdc_id = 168877
 volume_fdc_id = 168878
 
+# --- Canned beans: drained, no fat added (2026-12-19) -------------------------
+# The parser's "Kidney beans, NFS" style matches are cooked with fat added
+# (about 180 kcal/100 g) and a can counted its liquid too.
+
+[foods."kidney beans"]
+fdc_id = 174285          # Beans, kidney, red, canned, drained solids (can 266 g)
+
+[foods."black beans"]
+fdc_id = 2707363         # Black beans, from canned, no added fat
+grams = { can = 255 }    # 15 oz can, drained
+
+[foods."canned black beans"]
+fdc_id = 2707363
+grams = { can = 255 }
+
 # --- Twins ---------------------------------------------------------------
 # A food borrows its twin's portion weights and any nutrients it lacks
 # (Foundation foods often have no measures, no energy or no sodium).
@@ -279,7 +294,9 @@ volume_fdc_id = 168878
 171165 = { envelope = 28 }  # Soup, onion, dry mix: 1 oz
 171565 = { package = 25 }   # Gravy, brown, dry: 0.87 oz
 2710005 = { package = 7, envelope = 7 }  # Yeast: 1/4 oz
-2710333 = { package = 340 }   # Chocolate chips: 12 oz
+170859 = { cup = 238 }    # Heavy whipping cream: a cup of liquid, not whipped
+2346386 = { cup = 238 }   # Cream, heavy (Foundation; portions from 170859)
+2710333 = { package = 340, cup = 170 }   # Chocolate chips: 12 oz bag = 2 cups
 175054 = { box = 432 }    # Cake, white, dry mix: 15.25 oz
 175055 = { box = 432 }    # Cake, yellow, dry mix: 15.25 oz
 2707598 = { loaf = 567 }  # Bread, white: 20 oz

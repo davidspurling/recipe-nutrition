@@ -1,6 +1,6 @@
 import pytest
 
-from recipe_nutrition.foods import make_portion
+from recipe_nutrition.foods import Portion, make_portion
 from recipe_nutrition.grams import NotCounted, to_grams
 
 
@@ -95,3 +95,36 @@ def test_size_word_uses_count_override():
     grams, how = to_grams(1, "large", [], {"count": 14.0})
     assert grams == 14.0
     assert "no 'large' size" in how
+
+
+def test_line_words_pick_matching_portion():
+    portions = [
+        Portion(words=["cup"], grams=132.0, text="cup, diced"),
+        Portion(words=["cup"], grams=113.0, text="cup, shredded"),
+    ]
+    assert to_grams(1, "cup", portions, line_words={"shredded", "cheddar"})[0] == 113.0
+    assert to_grams(1, "cup", portions, line_words={"cheddar"})[0] == 132.0
+
+
+def test_filler_words_do_not_pick_a_portion():
+    portions = [
+        Portion(words=["cup"], grams=140.0, text="cup, chopped or diced"),
+        Portion(words=["cup"], grams=100.0, text="cup, shredded"),
+    ]
+    assert to_grams(1, "cup", portions, line_words={"or", "chicken"})[0] == 140.0
+
+
+def test_unit_words_do_not_pick_a_portion():
+    portions = [
+        Portion(words=["cup"], grams=120.0, text="cup, whipped"),
+        Portion(words=["cup"], grams=238.0, text="cup, fluid (yields 2 cups whipped)"),
+    ]
+    assert to_grams(2, "cup", portions, line_words={"cups", "heavy", "cream"})[0] == 240.0
+
+
+def test_the_unit_word_itself_does_not_pick_a_portion():
+    portions = [
+        Portion(words=["head"], grams=1248.0, text='head, large (about 7" dia)'),
+        Portion(words=["head"], grams=714.0, text='head, small (about 4-1/2" dia)'),
+    ]
+    assert to_grams(1, "head", portions, line_words={"small", "head", "cabbage"})[0] == 714.0

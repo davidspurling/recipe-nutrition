@@ -1,12 +1,30 @@
 """Turn an amount of a food into grams."""
-from recipe_nutrition.units import COUNT_WORDS, MASS_GRAMS, SIZE_WORDS, VOLUME_TSP, is_mass, is_volume
+import re
+
+from recipe_nutrition.units import (
+    COUNT_WORDS,
+    MASS_GRAMS,
+    SIZE_WORDS,
+    VOLUME_TSP,
+    is_mass,
+    is_volume,
+    normalize_unit,
+)
+
+# Words in a portion's text that say nothing about how the food is cut.
+FILLER_WORDS = {"a", "and", "for", "in", "no", "not", "of", "or", "the", "to", "with"}
+
+
+def text_words(text):
+    """The lowercase words of text, for matching a line against portions."""
+    return set(re.findall(r"[a-z]+", (text or "").lower()))
 
 
 class NotCounted(Exception):
     """This amount can't be turned into grams; the message says why."""
 
 
-def to_grams(quantity, unit, portions, override_grams=None, item_words=()):
+def to_grams(quantity, unit, portions, override_grams=None, item_words=(), line_words=()):
     """Return (grams, how) for quantity of unit, or raise NotCounted.
 
     unit: a standard unit name from units.normalize_unit, or None for a
@@ -16,6 +34,9 @@ def to_grams(quantity, unit, portions, override_grams=None, item_words=()):
         table; checked first.
     item_words: extra counting words for a plain count, e.g. "lime" for
         "1 lime", tried after units.COUNT_WORDS.
+    line_words: the words of the recipe line (text_words). Among portions
+        in the same unit, one whose words match the line wins: "1 cup
+        shredded cheddar" takes "cup, shredded", not "cup, diced".
     how: a short note on the conversion used, for checking results.
     """
     if quantity is None:
@@ -30,7 +51,7 @@ def to_grams(quantity, unit, portions, override_grams=None, item_words=()):
         return quantity * MASS_GRAMS[unit], unit
 
     if is_volume(unit):
-        return volume_to_grams(quantity, unit, portions)
+        return volume_to_grams(quantity, unit, portions, line_words)
 
     if unit is None:
         portion = find_count_portion(portions, COUNT_WORDS + list(item_words))
@@ -38,7 +59,7 @@ def to_grams(quantity, unit, portions, override_grams=None, item_words=()):
             return quantity * portion.grams, f"USDA portion: {portion.text}"
         raise NotCounted("no amount per item in USDA portions")
 
-    portion = find_portion(portions, unit)
+    portion = find_portion(portions, unit, line_words)
     if portion is not None:
         return quantity * portion.grams, f"USDA portion: {portion.text}"
 
@@ -53,9 +74,9 @@ def to_grams(quantity, unit, portions, override_grams=None, item_words=()):
     raise NotCounted(f"no USDA portion for '{unit}'")
 
 
-def volume_to_grams(quantity, unit, portions):
+def volume_to_grams(quantity, unit, portions, line_words=()):
     """Use the food's own portion in that unit, else any volume portion."""
-    portion = find_portion(portions, unit)
+    portion = find_portion(portions, unit, line_words)
     if portion is not None:
         return quantity * portion.grams, f"USDA portion: {portion.text}"
     for portion in portions:
@@ -67,15 +88,25 @@ def volume_to_grams(quantity, unit, portions):
     raise NotCounted(f"no USDA volume portion for '{unit}'")
 
 
-def find_portion(portions, word):
+def find_portion(portions, word, line_words=()):
     """First portion whose first word is word, else whose second word is.
 
+    Among portions whose first word is word, the first one that shares a
+    word with the line (line_words) wins, else the first one.
     The second word counts only after a word that is not a unit: "each
     large" is a large one, but "cup slices" is not a slice.
     """
-    for portion in portions:
-        if portion.words[0] == word:
+    first_matches = [portion for portion in portions if portion.words[0] == word]
+    for portion in first_matches:
+        describing = set()
+        for text_word in text_words(portion.text) - FILLER_WORDS - {word}:
+            unit_word = normalize_unit(text_word)
+            if not is_volume(unit_word) and not is_mass(unit_word):
+                describing.add(text_word)
+        if describing & set(line_words):
             return portion
+    if first_matches:
+        return first_matches[0]
     for portion in portions:
         first = portion.words[0]
         if len(portion.words) > 1 and portion.words[1] == word and not is_volume(first) and not is_mass(first):

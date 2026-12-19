@@ -171,3 +171,19 @@ def test_raw_by_weight_cooked_by_volume(db, item, expected):
 def test_name_with_trailing_period_finds_override(db):
     line = analyze([Item(name="rice.", quantity=1, unit="cup")], db, RAW_OR_COOKED).lines[0]
     assert line.fdc_id == 5
+
+
+def test_drained_can_uses_drained_weight_not_net_weight(db):
+    overrides = Overrides(sizes={7: {"can": 260.0}})
+    item = Item(name="beans", quantity=2, unit="cans", per_item_quantity=15, per_item_unit="oz", fdc_id=7,
+                text="2 cans (15 oz) beans, drained")
+    line = analyze([item], db, overrides).lines[0]
+    assert line.grams == 520.0
+    assert "drained" in line.how
+
+
+def test_drained_can_without_can_weight_uses_net_weight(db):
+    item = Item(name="beans", quantity=1, unit="can", per_item_quantity=15, per_item_unit="oz", fdc_id=7,
+                text="1 can (15 oz) beans, drained")
+    line = analyze([item], db, Overrides()).lines[0]
+    assert line.grams == pytest.approx(15 * 28.3495, abs=0.01)
