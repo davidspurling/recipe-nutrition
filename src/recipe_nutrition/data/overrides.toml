@@ -245,6 +245,59 @@ grams = { can = 255 }    # 15 oz can, drained
 fdc_id = 2707363
 grams = { can = 255 }
 
+[foods."key limes"]
+fdc_id = 2709170         # Lime, raw (the parser picked key lime pie)
+
+[foods."fresh lemon zest"]
+fdc_id = 2709168         # Lemon, raw; the zest part does the rest
+
+# --- Batch 3 names (2026-12-19) ----------------------------------------------
+
+[foods."flank steak"]
+fdc_id = 169563          # Beef, flank, steak, lean and fat, 0" trim, all grades, raw
+
+[foods."crisco oil"]
+fdc_id = 2710180         # Vegetable oil
+
+[foods."angel hair pasta"]
+fdc_id = 169736          # Pasta, dry, enriched
+
+[foods."velveeta"]
+fdc_id = 171289          # Cheese product, pasteurized process, American
+
+[foods."coke"]
+fdc_id = 174852          # Beverages, carbonated, cola, regular (can 370 g)
+
+[foods."marjoram leaves"]
+fdc_id = 170928          # Spices, marjoram, dried
+
+[foods."cranberry sauce jellied"]
+fdc_id = 173961          # Cranberry sauce, canned, sweetened
+
+[foods."frozen shredded hash browns"]
+fdc_id = 170043          # Potatoes, hash brown, frozen, plain, unprepared
+
+[foods."dried minced onions"]
+fdc_id = 170002          # Onions, dehydrated flakes
+
+[foods."onion dried"]
+fdc_id = 170002
+
+[foods."almond extract"]
+fdc_id = 173471          # Vanilla extract stands in: both mostly alcohol
+note = "USDA has no almond extract"
+
+[foods."strawberry jello"]
+fdc_id = 168775          # Gelatin desserts, dry mix
+grams = { box = 85 }     # small box: 3 oz
+
+[foods."turkey"]
+fdc_id = 171480          # Turkey, whole, meat only, raw
+volume_fdc_id = 171481   # ... cooked, roasted
+
+[foods."nuts"]
+fdc_id = 170585          # Nuts, mixed, dry roasted, with peanuts, no salt
+
 # --- Twins ---------------------------------------------------------------
 # A food borrows its twin's portion weights and any nutrients it lacks
 # (Foundation foods often have no measures, no energy or no sodium).
@@ -274,9 +327,7 @@ grams = { can = 255 }
 
 [sizes]
 333281 = { can = 411 }    # Tomatoes, canned, diced: 14.5 oz
-2685579 = { can = 227 }   # Tomato sauce, canned: 8 oz
 169074 = { can = 227 }    # Tomato sauce, no salt added: 8 oz
-2685580 = { can = 170 }   # Tomato paste: 6 oz
 2705399 = { can = 340 }   # Milk, evaporated: 12 oz
 171275 = { can = 397 }    # Milk, condensed, sweetened: 14 oz
 171541 = { can = 305 }    # Soup, cheese, condensed: 10.75 oz
@@ -314,3 +365,57 @@ grams = { can = 255 }
 170499 = { count = 40 }   # Shallots: one shallot, about 40 g
 2706284 = { count = 170 } # Fish, salmon, raw: 6 oz fillet
 2646170 = { count = 174 } # Chicken breast, boneless, skinless: one breast
+
+# Batch 3 (2026-12-19): household measures the matched foods lack.
+2685579 = { can = 227, cup = 245 }                 # Tomato sauce, canned (SR cup)
+2685580 = { can = 170, tablespoon = 16, cup = 262 } # Tomato paste (SR 170459)
+790085 = { cup = 120 }                             # Flour, whole wheat
+2346411 = { cup = 148 }                            # Blueberries, raw (SR 171711)
+2515376 = { cup = 146 }                            # Peanuts, raw (SR 172430)
+790577 = { count = 110, small = 70, medium = 110, large = 150 }    # Onions, red (SR onions)
+2258591 = { count = 119, small = 74, medium = 119, large = 164 }   # Peppers, bell, orange (SR red)
+2647440 = { slice = 28 }                           # Provolone, sliced: 1 oz slice
+170917 = { count = 0.2 }                           # Bay leaf: one dried leaf
+2707172 = { count = 17 }                           # Egg yolk, raw (SR large yolk)
+790991 = { count = 118, small = 101, medium = 118, large = 136 }   # Bananas (SR 173944)
+2346402 = { count = 213, small = 170, medium = 213, large = 369 }  # Potatoes, red (SR 170029)
+2646171 = { count = 110 }                          # Chicken thigh, boneless, skinless: about 4 oz
+2707657 = { count = 44 }                           # Hamburger bun (SR 172796)
+168277 = { strip = 28 }                            # Bacon: a raw slice
+173470 = { sprig = 1 }                             # Thyme, fresh: one sprig
+2708148 = { tube = 113, sleeve = 113 }             # Ritz crackers: one sleeve, about 4 oz
+2747662 = { count = 120 }                          # Poblano pepper: a typical one
+171481 = { cup = 140 }                             # Turkey, roasted: cup diced
+2709960 = { bag = 340 }                            # Frozen peas: 12 oz bag
+
+# --- Parts of a whole fruit (2026-12-19) --------------------------------------
+# "zest of 1 lemon" or "1 lime, juiced" counts only that part. grams = per
+# whole fruit. USDA has no lime peel; lemon peel stands in for it.
+
+[parts.2709168]   # Lemon, raw
+zest = { fdc_id = 167749, grams = 6 }     # Lemon peel, raw: about 1 tbsp a lemon
+juice = { fdc_id = 167747, grams = 48 }   # Lemon juice, raw: "lemon yields"
+
+[parts.167746]    # Lemons, raw, without peel
+zest = { fdc_id = 167749, grams = 6 }
+juice = { fdc_id = 167747, grams = 48 }
+
+[parts.2709170]   # Lime, raw
+zest = { fdc_id = 167749, grams = 4 }     # about 2 tsp a lime
+juice = { fdc_id = 168156, grams = 44 }   # Lime juice, raw: "lime yields"
+
+[parts.168155]    # Limes, raw
+zest = { fdc_id = 167749, grams = 4 }
+juice = { fdc_id = 168156, grams = 44 }
+
+[parts.2709171]   # Orange, raw
+zest = { fdc_id = 169103, grams = 9 }     # Orange peel, raw: about 1 1/2 tbsp
+juice = { fdc_id = 169098, grams = 86 }   # Orange juice, raw: "fruit yields"
+
+[parts.169919]    # Oranges, raw, with peel
+zest = { fdc_id = 169103, grams = 9 }
+juice = { fdc_id = 169098, grams = 86 }
+
+[parts.169097]    # Oranges, raw, all commercial varieties
+zest = { fdc_id = 169103, grams = 9 }
+juice = { fdc_id = 169098, grams = 86 }

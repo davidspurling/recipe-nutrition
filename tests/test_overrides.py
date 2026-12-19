@@ -101,3 +101,20 @@ def test_volume_fdc_id_needs_fdc_id(tmp_path):
     path = write(tmp_path, '[foods.rice]\nvolume_fdc_id = 2\ngrams = { cup = 1 }\n')
     with pytest.raises(OverrideError, match="volume_fdc_id needs fdc_id"):
         load_overrides(path)
+
+
+def test_parts_load(tmp_path):
+    path = write(tmp_path, '[parts.8]\nzest = { fdc_id = 1, grams = 4 }\njuice = { fdc_id = 2, grams = 44 }\n')
+    parts = load_overrides(path).parts[8]
+    assert parts["juice"].fdc_id == 2
+    assert parts["zest"].grams == 4.0
+
+
+@pytest.mark.parametrize("body, message", [
+    ('[parts.8]\npulp = { fdc_id = 1, grams = 4 }\n', "unknown part"),
+    ('[parts.8]\nzest = { fdc_id = 1 }\n', "exactly fdc_id and grams"),
+    ('[parts.8]\nzest = { fdc_id = 1, grams = 0 }\n', "positive"),
+])
+def test_bad_parts_fail(tmp_path, body, message):
+    with pytest.raises(OverrideError, match=message):
+        load_overrides(write(tmp_path, body))

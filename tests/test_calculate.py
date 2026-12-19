@@ -1,7 +1,7 @@
 import pytest
 
 from recipe_nutrition.calculate import Item, analyze
-from recipe_nutrition.overrides import Override, Overrides
+from recipe_nutrition.overrides import Override, Overrides, Part
 
 
 def test_totals_and_per_serving(db):
@@ -187,3 +187,20 @@ def test_drained_can_without_can_weight_uses_net_weight(db):
                 text="1 can (15 oz) beans, drained")
     line = analyze([item], db, Overrides()).lines[0]
     assert line.grams == pytest.approx(15 * 28.3495, abs=0.01)
+
+
+LIME_PARTS = Overrides(parts={8: {"zest": Part(fdc_id=1, grams=4.0), "juice": Part(fdc_id=2, grams=44.0)}})
+
+
+@pytest.mark.parametrize("text, fdc_id, grams", [
+    ("1 lime, juiced", 2, 44.0),
+    ("zest of 2 limes", 1, 8.0),
+    ("1 lime, zest and juice", 1, 4.0),
+    ("2 limes", 8, 134.0),
+])
+def test_parts_of_a_fruit(db, text, fdc_id, grams):
+    quantity = 2 if "2" in text else 1
+    item = Item(name="lime", quantity=quantity, unit=None, fdc_id=8, text=text)
+    line = analyze([item], db, LIME_PARTS).lines[0]
+    assert line.fdc_id == fdc_id
+    assert line.grams == grams

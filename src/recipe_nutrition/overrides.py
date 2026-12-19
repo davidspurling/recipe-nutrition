@@ -30,6 +30,14 @@ sizes the USDA data lacks. A recipe's own size ("1 can (15 oz)") wins:
 
     [sizes]
     333281 = { can = 411 }   # Tomatoes, canned, diced: 14.5 oz can
+
+A fourth table names the parts of a whole food, by the word a line uses
+for them. "zest of 1 lemon" or "1 lime, juiced" counts only that part:
+its own food, and its grams per whole item:
+
+    [parts.2709168]   # Lemon, raw
+    zest = { fdc_id = 167749, grams = 6 }    # Lemon peel, raw
+    juice = { fdc_id = 167747, grams = 48 }  # Lemon juice, raw
 """
 import tomllib
 from dataclasses import dataclass, field
@@ -38,7 +46,9 @@ from importlib import resources
 from recipe_nutrition.units import normalize_unit
 
 KNOWN_KEYS = {"fdc_id", "volume_fdc_id", "portions_from", "grams", "note"}
-KNOWN_TABLES = {"foods", "twins", "sizes"}
+KNOWN_TABLES = {"foods", "twins", "sizes", "parts"}
+# A part's name and the words in a line that ask for it.
+PART_WORDS = {"zest": {"zest", "zested", "peel", "rind"}, "juice": {"juice", "juiced"}}
 
 
 @dataclass
@@ -51,12 +61,20 @@ class Override:
 
 
 @dataclass
+class Part:
+    """One part of a whole food: its own food and grams per whole item."""
+    fdc_id: int
+    grams: float
+
+
+@dataclass
 class Overrides:
     """foods: {ingredient name: Override}; twins: {fdc_id: twin fdc_id};
-    sizes: {fdc_id: {unit: grams in one}}."""
+    sizes: {fdc_id: {unit: grams in one}}; parts: {fdc_id: {part name: Part}}."""
     foods: dict = field(default_factory=dict)
     twins: dict = field(default_factory=dict)
     sizes: dict = field(default_factory=dict)
+    parts: dict = field(default_factory=dict)
 
 
 class OverrideError(Exception):
@@ -87,6 +105,29 @@ def load_overrides(*paths):
             if not key.isdigit() or not isinstance(value, dict):
                 raise OverrideError(f"{path}: sizes: '{key}' must be an FDC ID with {{ unit = grams }}")
             result.sizes[int(key)] = parse_grams(path, f"sizes.{key}", value)
+        for key, value in data.get("parts", {}).items():
+            if not key.isdigit() or not isinstance(value, dict):
+                raise OverrideError(f"{path}: parts: '{key}' must be an FDC ID with part tables")
+            result.parts[int(key)] = parse_parts(path, key, value)
+    return result
+
+
+def parse_parts(path, key, table):
+    """{part name: Part} for one whole food."""
+    result = {}
+    for name, entry in table.items():
+        where = f"{path}: parts.{key}.{name}"
+        if name not in PART_WORDS:
+            raise OverrideError(f"{where}: unknown part; use one of {sorted(PART_WORDS)}")
+        if not isinstance(entry, dict) or set(entry) != {"fdc_id", "grams"}:
+            raise OverrideError(f"{where}: needs exactly fdc_id and grams")
+        fdc_id = entry["fdc_id"]
+        grams = entry["grams"]
+        if not isinstance(fdc_id, int):
+            raise OverrideError(f"{where}: fdc_id must be an FDC ID")
+        if not isinstance(grams, (int, float)) or grams <= 0:
+            raise OverrideError(f"{where}: grams must be a positive number")
+        result[name] = Part(fdc_id=fdc_id, grams=float(grams))
     return result
 
 
@@ -105,6 +146,12 @@ def missing_foods(overrides, db):
     for fdc_id in overrides.sizes:
         if db.food(fdc_id) is None:
             problems.append(f"sizes: {fdc_id} is not in the database")
+    for fdc_id, parts in overrides.parts.items():
+        if db.food(fdc_id) is None:
+            problems.append(f"parts: {fdc_id} is not in the database")
+        for name, part in parts.items():
+            if db.food(part.fdc_id) is None:
+                problems.append(f"parts.{fdc_id}.{name}: {part.fdc_id} is not in the database")
     return problems
 
 

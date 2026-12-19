@@ -12,7 +12,7 @@ from recipe_nutrition.foods import (
     PROTEIN,
 )
 from recipe_nutrition.grams import NotCounted, text_words, to_grams
-from recipe_nutrition.overrides import Overrides
+from recipe_nutrition.overrides import PART_WORDS, Overrides
 from recipe_nutrition.units import is_volume, normalize_unit
 
 # Reported nutrients: key -> USDA nutrient IDs, first one present wins.
@@ -181,6 +181,26 @@ def drained_can_grams(item, quantity, portions, override_grams, line_words):
     return grams, f"{how} (drained, not the can's net weight)"
 
 
+def find_part(item, parts):
+    """(part name, Part) for "zest of 1 lemon" or "1 lime, juiced", or (None, None).
+
+    parts: {part name: Part} for the line's food. When the line names
+    more than one part, the first one named wins.
+    """
+    best_name = None
+    best_at = None
+    text = (item.text or item.name).lower()
+    for name in parts:
+        for word in PART_WORDS[name]:
+            match = re.search(rf"\b{word}\b", text)
+            if match is not None and (best_at is None or match.start() < best_at):
+                best_name = name
+                best_at = match.start()
+    if best_name is None:
+        return None, None
+    return best_name, parts[best_name]
+
+
 def analyze_line(item, db, overrides):
     """Return the LineResult for one Item."""
     result = LineResult(item=item, counted=False)
@@ -195,6 +215,10 @@ def analyze_line(item, db, overrides):
     if fdc_id is None:
         result.reason = "no USDA match"
         return result
+    part_name, part = find_part(item, overrides.parts.get(fdc_id, {}))
+    if part is not None:
+        fdc_id = part.fdc_id
+        result.notes.append(f"counted the {part_name} only")
     food = db.food(fdc_id)
     if food is None:
         if override is not None and override.fdc_id == fdc_id:
@@ -218,6 +242,8 @@ def analyze_line(item, db, overrides):
             if db.food(portions_id) is None:
                 raise ValueError(f"override for '{item.name}': portions food {portions_id} is not in the database")
         override_grams.update(override.grams)
+    if part is not None:
+        override_grams["count"] = part.grams
     portions = db.portions(portions_id)
     # "2 limes": the ingredient's own name can be its counting word ("1 lime").
     item_words = [normalize_unit(item.name.split()[-1])]

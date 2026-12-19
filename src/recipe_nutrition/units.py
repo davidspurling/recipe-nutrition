@@ -42,6 +42,7 @@ ALIASES = {
     "tbsp": "tablespoon",
     "tbsps": "tablespoon",
     "tbs": "tablespoon",
+    "tbls": "tablespoon",
     "tbl": "tablespoon",
     "tablespoons": "tablespoon",
     "fl oz": "fluid ounce",
