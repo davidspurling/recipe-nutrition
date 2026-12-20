@@ -118,3 +118,54 @@ def test_parts_load(tmp_path):
 def test_bad_parts_fail(tmp_path, body, message):
     with pytest.raises(OverrideError, match=message):
         load_overrides(write(tmp_path, body))
+
+
+@pytest.mark.parametrize("body, message", [
+    ('[foods.macaroni]\ncooked_fdc_id = 2\ngrams = { cup = 1 }\n', "cooked_fdc_id needs fdc_id"),
+    ('[foods.macaroni]\nfdc_id = 1\nvolume_fdc_id = 2\ncooked_fdc_id = 3\n', "not both"),
+])
+def test_bad_cooked_fdc_id_fails(tmp_path, body, message):
+    with pytest.raises(OverrideError, match=message):
+        load_overrides(write(tmp_path, body))
+
+
+def test_if_line_has_loads(tmp_path):
+    path = write(tmp_path, '[foods.beef]\nfdc_id = 1\nif_line_has = { "95%" = 2, "Extra Lean" = 3 }\n')
+    assert load_overrides(path).foods["beef"].if_line_has == {"95%": 2, "extra lean": 3}
+
+
+@pytest.mark.parametrize("body", [
+    '[foods.beef]\nif_line_has = { "95%" = 2 }\ngrams = { cup = 1 }\n',    # no fdc_id
+    '[foods.beef]\nfdc_id = 1\nif_line_has = { "95%" = "lean" }\n',
+])
+def test_bad_if_line_has_fails(tmp_path, body):
+    with pytest.raises(OverrideError, match="if_line_has"):
+        load_overrides(write(tmp_path, body))
+
+
+def test_cooked_fdc_id_loads(tmp_path):
+    entry = load_overrides(write(tmp_path, '[foods.macaroni]\nfdc_id = 1\ncooked_fdc_id = 3\n')).foods["macaroni"]
+    assert entry.cooked_fdc_id == 3
+
+
+@pytest.mark.parametrize("name, fdc_id, volume_fdc_id", [
+    ("rice", 168877, 168878),                # matched Rice, cooked, NFS
+    ("cherry tomatoes", 170457, None),       # matched Cherries, raw
+    ("dijon mustard", 172234, None),         # matched Mustard greens, raw
+    ("cannellini beans", 2644287, None),     # matched dry beans
+    ("brown rice", 169703, 169704),          # "cooked" picks the cooked food
+    ("spaghetti", 169736, 169737),           # matched Spaghetti sauce
+    ("pasta", 169736, 169737),               # matched Pasta, cooked
+    ("lasagna noodles", 169736, None),       # matched Macaroni or noodles with cheese
+])
+def test_shipped_table_fixes_eatright_matches(name, fdc_id, volume_fdc_id):
+    override = load_default_overrides().foods[name]
+    assert override.fdc_id == fdc_id
+    assert override.volume_fdc_id == volume_fdc_id
+
+
+def test_shipped_table_twins_foods_with_no_calories():
+    # Foundation foods with no energy value at all (2026-12-20).
+    twins = load_default_overrides().twins
+    for fdc_id in [748608, 748278, 748323, 748366, 1750348, 1750349, 1750350, 1750351, 321505]:
+        assert fdc_id in twins

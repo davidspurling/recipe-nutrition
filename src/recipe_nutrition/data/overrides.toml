@@ -62,6 +62,7 @@ note = "Mustard, prepared, yellow"
 [foods."hamburger"]
 fdc_id = 2705854  # matched hamburger bun
 note = "Beef, ground"
+if_line_has = { "97%" = 173111, "95%" = 171790, "93%" = 173110, "90%" = 174030, "85%" = 171796, "80%" = 174036, "75%" = 174037, "70%" = 168652, "97/3" = 173111, "95/5" = 171790, "93/7" = 173110, "90/10" = 174030, "85/15" = 171796, "80/20" = 174036, "75/25" = 174037, "73/27" = 174037, "70/30" = 168652 }
 
 [foods."crushed red pepper flakes"]
 fdc_id = 170932   # matched sweet red pepper
@@ -73,6 +74,7 @@ note = "Cocoa, dry powder, unsweetened"
 
 [foods."bacon"]
 fdc_id = 168277   # matched beef bacon
+volume_fdc_id = 2705889   # "1/2 cup cooked bacon": Pork bacon, cooked (FNDDS cup, pieces 84 g)
 note = "Pork, cured, bacon, unprepared"
 
 # --- No match ------------------------------------------------------------
@@ -142,11 +144,6 @@ note = "Cookies, chocolate sandwich, with creme filling (15.25 oz package)"
 fdc_id = 172718
 grams = { package = 432 }
 
-[foods."chocolate cake mix"]
-fdc_id = 175055   # matched a frosted cake; USDA has no chocolate cake mix
-grams = { box = 432 }
-note = "Cake, yellow, unenriched, dry mix (closest; 15.25 oz box)"
-
 [foods."cake mix"]
 fdc_id = 175055   # matched prepared angel food cake
 grams = { box = 432 }
@@ -185,6 +182,7 @@ note = "Bread, crumbs, dry, grated, seasoned"
 
 [foods."elbow macaroni"]
 fdc_id = 169736   # matched dry spaghetti (no cup weight)
+cooked_fdc_id = 169737   # "2 cups cooked elbow macaroni"; plain cups stay dry
 grams = { cup = 122 }
 note = "Pasta, dry, enriched: USDA 'cup elbows' 122 g"
 
@@ -203,6 +201,7 @@ note = "Tortillas, ready-to-bake or -fry, corn; small street-taco size about 24 
 # "dry" in the line means raw; "cooked" means cooked.
 
 [foods."chicken"]
+if_line_has = { " can" = 171110 }   # "2 cans chicken": Chicken, canned, no broth (can yields 125 g)
 fdc_id = 171052          # Chicken, broilers or fryers, meat only, raw
 volume_fdc_id = 171054   # ... meat only, cooked, roasted (cup 140 g)
 
@@ -213,6 +212,19 @@ volume_fdc_id = 171054
 [foods."white rice"]
 fdc_id = 168877          # Rice, white, long-grain, regular, raw, enriched
 volume_fdc_id = 168878   # ... enriched, cooked
+
+[foods."rice"]
+fdc_id = 168877          # matched "Rice, cooked, NFS" whatever the line said
+volume_fdc_id = 168878   # "1 cup uncooked rice" stays raw (185 g a cup)
+
+[foods."uncooked rice"]
+fdc_id = 168877
+
+[foods."raw rice"]
+fdc_id = 168877          # matched wild rice
+
+[foods."dry rice"]
+fdc_id = 168877          # matched wild rice
 
 [foods."long grain rice"]
 fdc_id = 168877
@@ -294,6 +306,723 @@ volume_fdc_id = 171481   # ... cooked, roasted
 [foods."nuts"]
 fdc_id = 170585          # Nuts, mixed, dry roasted, with peanuts, no salt
 
+# --- EatRight comparison (2026-12-20) -------------------------------------
+
+[foods."cherry tomatoes"]
+fdc_id = 170457          # matched "Cherries, raw"
+grams = { cup = 149, count = 17 }
+note = "Tomatoes, red, ripe, raw: USDA 'cup cherry tomatoes' 149 g, 'cherry' 17 g"
+
+[foods."grape tomatoes"]
+fdc_id = 321360          # Tomatoes, grape, raw (cup 152 g)
+grams = { count = 10 }   # USDA: 5 tomatoes 49.7 g
+
+[foods."dijon mustard"]
+fdc_id = 172234          # matched mustard greens; USDA has no Dijon
+note = "Mustard, prepared, yellow"
+
+[foods."dijon"]
+fdc_id = 172234
+
+[foods."yellow mustard"]
+fdc_id = 172234
+
+[foods."cannellini beans"]
+fdc_id = 2644287         # matched dry beans (about 3x the kcal of canned)
+note = "Beans, cannellini, canned, drained and rinsed; '1 cup dry cannellini' needs its own name"
+
+[foods."brown rice"]
+fdc_id = 169703          # Rice, brown, long-grain, raw (cup 185 g)
+volume_fdc_id = 169704   # ... cooked (cup 202 g)
+
+[foods."long grain brown rice"]
+fdc_id = 169703
+volume_fdc_id = 169704
+
+[foods."spaghetti"]
+fdc_id = 169736          # matched spaghetti sauce; Pasta, dry, enriched
+volume_fdc_id = 169737   # ... cooked: "2 cups cooked spaghetti"
+
+[foods."pasta"]
+fdc_id = 169736          # matched "Pasta, cooked": "1 lb pasta" is dry
+volume_fdc_id = 169737
+
+[foods."lasagna noodles"]
+fdc_id = 169736          # matched macaroni and cheese; Pasta, dry, enriched
+grams = { count = 25 }   # one dry noodle; USDA has none (David's figure, 2026-12-20)
+
+[foods."lasagne noodles"]
+fdc_id = 169736
+grams = { count = 25 }
+
+[foods."whole-grain lasagna noodles"]
+fdc_id = 169738          # matched whole grain mac and cheese; Pasta, whole-wheat, dry
+grams = { count = 25 }
+
+[foods."whole grain lasagna noodles"]
+fdc_id = 169738
+grams = { count = 25 }
+
+[foods."whole wheat lasagna noodles"]
+fdc_id = 169738
+grams = { count = 25 }
+
+[foods."ground beef"]
+fdc_id = 2705854         # Beef, ground (the matcher's choice); a lean % in the line picks SR
+if_line_has = { "97%" = 173111, "95%" = 171790, "93%" = 173110, "90%" = 174030, "85%" = 171796, "80%" = 174036, "75%" = 174037, "70%" = 168652, "97/3" = 173111, "95/5" = 171790, "93/7" = 173110, "90/10" = 174030, "85/15" = 171796, "80/20" = 174036, "75/25" = 174037, "73/27" = 174037, "70/30" = 168652 }
+
+[foods."lean ground beef"]
+fdc_id = 174030          # matched plain ground beef; USDA "lean" = at most 10% fat
+if_line_has = { "97%" = 173111, "95%" = 171790, "93%" = 173110, "90%" = 174030, "85%" = 171796, "80%" = 174036, "75%" = 174037, "70%" = 168652, "97/3" = 173111, "95/5" = 171790, "93/7" = 173110, "90/10" = 174030, "85/15" = 171796, "80/20" = 174036, "75/25" = 174037, "73/27" = 174037, "70/30" = 168652 }
+
+[foods."extra-lean ground beef"]
+fdc_id = 171790          # Beef, ground, 95% lean meat / 5% fat, raw
+if_line_has = { "97%" = 173111, "95%" = 171790, "93%" = 173110, "90%" = 174030, "85%" = 171796, "80%" = 174036, "75%" = 174037, "70%" = 168652, "97/3" = 173111, "95/5" = 171790, "93/7" = 173110, "90/10" = 174030, "85/15" = 171796, "80/20" = 174036, "75/25" = 174037, "73/27" = 174037, "70/30" = 168652 }
+
+[foods."extra lean ground beef"]
+fdc_id = 171790
+if_line_has = { "97%" = 173111, "95%" = 171790, "93%" = 173110, "90%" = 174030, "85%" = 171796, "80%" = 174036, "75%" = 174037, "70%" = 168652, "97/3" = 173111, "95/5" = 171790, "93/7" = 173110, "90/10" = 174030, "85/15" = 171796, "80/20" = 174036, "75/25" = 174037, "73/27" = 174037, "70/30" = 168652 }
+
+[foods."canned low-salt chicken"]
+fdc_id = 171110          # matched low-sodium chicken broth; Chicken, canned, no broth
+
+[foods."canned chicken"]
+fdc_id = 171110
+
+[foods."rolled oats"]
+fdc_id = 173904          # matched oat bran rolls; Cereals, oats, regular and quick, dry
+grams = { cup = 81 }
+
+[foods."old-fashioned oats"]
+fdc_id = 173904          # Foundation rolled oats have no cup weight
+grams = { cup = 81 }
+
+[foods."old fashioned oats"]
+fdc_id = 173904
+grams = { cup = 81 }
+
+[foods."oats"]
+fdc_id = 173904
+grams = { cup = 81 }
+
+[foods."low-fat ricotta cheese"]
+fdc_id = 171248          # matched low-fat cottage cheese; Cheese, ricotta, part skim milk
+grams = { cup = 246 }
+
+[foods."part-skim ricotta cheese"]
+fdc_id = 171248
+grams = { cup = 246 }
+
+[foods."part skim ricotta cheese"]
+fdc_id = 171248
+grams = { cup = 246 }
+
+[foods."fresh kale"]
+fdc_id = 323505          # matched cooked kale; Kale, raw (cup 20.6 g)
+
+[foods."crushed red pepper"]
+fdc_id = 170932          # matched sweet red pepper; Spices, pepper, red or cayenne
+
+[foods."ground oregano"]
+fdc_id = 171328          # matched ground beef; Spices, oregano, dried
+
+[foods."dried italian herbs"]
+fdc_id = 171328          # no match; dried oregano like "italian seasoning"
+
+[foods."italian herbs"]
+fdc_id = 171328
+
+[foods."whole black peppercorns"]
+fdc_id = 170931          # no match; Spices, pepper, black ("tsp, whole" 2.9 g)
+
+[foods."black peppercorns"]
+fdc_id = 170931
+
+[foods."peppercorns"]
+fdc_id = 170931
+
+[foods."garbanzo beans"]
+fdc_id = 173801          # Chickpeas, canned, drained, rinsed (can 254 g, cup 152 g)
+note = "matched Foundation canned chickpeas, which have no can weight (counted 454 g net)"
+
+[foods."garbanzos"]
+fdc_id = 173801          # matched dry chickpeas
+
+[foods."chickpeas"]
+fdc_id = 173801          # no match
+
+[foods."cremini mushrooms"]
+fdc_id = 168434          # matched shiitake; Mushrooms, brown, italian, or crimini, raw
+grams = { cup = 72 }     # USDA 'cup sliced'; chopped is about the same
+note = "USDA's first cup portion is whole mushrooms (87 g)"
+
+[foods."crimini mushrooms"]
+fdc_id = 168434
+grams = { cup = 72 }
+
+[foods."baby bella mushrooms"]
+fdc_id = 168434
+grams = { cup = 72 }
+
+[foods."dried italian seasoning"]
+fdc_id = 171328          # no match; Spices, oregano, dried (closest)
+
+# --- Family recipe gaps (2026-12-20) -----------------------------------------
+# Wrong matches and uncounted lines from family-recipes' nutrition_gaps.md.
+# Weights: USDA portions (SR Legacy, FNDDS) unless a comment names a label;
+# branded foods are USDA Branded Foods rows (the maker's label data).
+
+[foods."cornflakes"]
+fdc_id = 2708453          # matched coconut meat; Cereal, corn flakes, plain (cup 30 g)
+if_line_has = { "crushed" = 2778062 }   # Kellogg's Corn Flakes Crumbs: 6 tbsp = 33 g
+
+[foods."cornflake crumbs"]
+fdc_id = 2778062          # Kellogg's Corn Flakes Crumbs (label: 6 tbsp = 33 g)
+
+[foods."bisquick mix"]
+fdc_id = 2776921          # matched salad greens; Bisquick Original (1/3 cup = 40 g)
+
+[foods."garam masala"]
+fdc_id = 2612365          # matched sunfish; KHAZANA organic garam masala (380 kcal/100 g)
+grams = { teaspoon = 2.4 }   # BADIA label: 1/4 tsp = 0.6 g
+
+[foods."southwest spice blend"]
+fdc_id = 2642728          # matched dried agave; Stonewall Kitchen Southwestern Seasoning (1/4 tsp = 1.6 g)
+
+[foods."stewed tomatoes"]
+fdc_id = 170052           # matched stewed potatoes; Tomatoes, red, ripe, canned, stewed
+
+[foods."chicken tenderloins"]
+fdc_id = 171077           # matched beef tenderloin; Chicken, breast, boneless, skinless, raw
+portions_from = 2646170   # a food with no USDA portions, so the breast's 272 g piece is not used
+note = "USDA has no weight for one tenderloin: a count is not counted"
+
+[foods."fresh ground pepper"]
+fdc_id = 170931           # matched ground pork; Spices, pepper, black
+
+[foods."kidney"]
+fdc_id = 174285           # matched organ meat ("2 cans of kidney"); kidney beans, canned, drained (can 266 g)
+
+[foods."strawberry jam"]
+fdc_id = 169641           # matched raw strawberries; Jams and preserves
+grams = { jar = 510 }     # Smucker's 18 oz jar (USDA Branded 2770079)
+
+[foods."raspberries preserves"]
+fdc_id = 169641
+grams = { jar = 340 }     # "small jar": Smucker's 12 oz Red Raspberry Preserves (2774537)
+
+[foods."natural, xylitol-free peanut butter"]
+fdc_id = 172470           # matched a sugar-free cookie; Peanut butter, smooth, without salt
+
+[foods."natural peanut butter"]
+fdc_id = 172470
+
+[foods."chocolate cake mix"]
+fdc_id = 2666241          # Duncan Hines Dark Chocolate Fudge cake mix
+grams = { box = 432, count = 432 }   # 15.25 oz box (label)
+note = "USDA has no chocolate cake mix; this was the yellow mix"
+
+[foods."dry calrose sushi rice"]
+fdc_id = 168879           # matched rice noodles; Rice, white, medium-grain, raw (cup 195 g)
+
+[foods."calrose rice"]
+fdc_id = 168879
+
+[foods."sushi rice"]
+fdc_id = 168879
+
+[foods."basmati rice"]
+fdc_id = 168877           # no match; long-grain white rice, raw (recipes give it uncooked)
+
+[foods."pepper jack cheese"]
+fdc_id = 2617619          # matched Colby Jack; KRAFT Pepper Jack shredded (1/4 cup = 28 g)
+grams = { package = 226, bag = 226 }   # 8 oz bag (label)
+
+[foods."kielbasa sausage"]
+fdc_id = 173879           # matched turkey sausage; Kielbasa, fully cooked
+grams = { package = 396, count = 396 }  # USDA: link (a 14 oz rope) 396 g
+
+[foods."kielbasa"]
+fdc_id = 173879
+grams = { package = 396, count = 396 }
+
+[foods."sausages"]
+fdc_id = 2706191          # matched chorizo; Pork sausage (FNDDS: 1 piece / link 75 g)
+
+[foods."fresh cilantro leaves"]
+fdc_id = 169997           # matched dried coriander leaf; Coriander (cilantro) leaves, raw
+
+[foods."cilantro leaves"]
+fdc_id = 169997
+
+[foods."fresh cilantro"]
+fdc_id = 169997
+
+[foods."coriander"]
+fdc_id = 170922           # matched cilantro leaves; Spices, coriander seed (ground)
+
+[foods."ground coriander"]
+fdc_id = 170922
+
+[foods."cloves"]
+fdc_id = 171321           # "1/4 tsp cloves" matched garlic; Spices, cloves, ground
+
+[foods."mint extract"]
+fdc_id = 173471           # matched spearmint; vanilla extract stands in (both mostly alcohol)
+note = "USDA has no mint extract"
+
+[foods."fresh broccoli"]
+fdc_id = 170379           # matched cooked broccoli; Broccoli, raw
+
+[foods."fresh spinach"]
+fdc_id = 168462           # matched cooked spinach (2 cups = 360 g); Spinach, raw (cup 30 g)
+grams = { bag = 284 }     # USDA: package (10 oz) 284 g
+
+[foods."rolled oates"]
+fdc_id = 173904           # typo for oats; matched oat bran rolls
+grams = { cup = 81 }
+
+[foods."slider buns"]
+fdc_id = 2707657          # matched bao bun (100 g each); Roll, white, hamburger bun
+grams = { count = 28 }    # FNDDS: miniature/small hamburger bun 28 g
+
+[foods."amber lager"]
+fdc_id = 168746           # no match; Alcoholic beverage, beer, regular
+
+[foods."brown ale"]
+fdc_id = 168746
+grams = { bottle = 356 }  # USDA: can or bottle (12 fl oz) 356 g
+
+[foods."guinness"]
+fdc_id = 168746
+
+[foods."beef base"]
+fdc_id = 2626312          # no match; Better Than Bouillon Roasted Beef Base (1 tsp = 6 g)
+
+[foods."belgian pearl sugar"]
+fdc_id = 2665629          # no match; Lars Own Belgian Pearl Sugar (2 tsp = 7 g)
+
+[foods."bone-in spiral sliced half ham"]
+fdc_id = 167875           # no match; Pork, cured, ham, whole, lean and fat (weight includes the bone)
+
+[foods."boneless pork loin chops"]
+fdc_id = 168286           # no match; pork loin chops, boneless, raw (chop 170 g)
+
+[foods."thick pork chops"]
+fdc_id = 168238           # pork loin chop, bone-in, lean and fat, raw
+grams = { count = 199 }   # USDA: chop without refuse (from a 259 g raw chop)
+
+[foods."pork chops"]
+fdc_id = 168238
+grams = { count = 199 }
+
+[foods."bragg's aminos"]
+fdc_id = 174277           # no match; soy sauce (shoyu) is the closest
+note = "Bragg Liquid Aminos: soy protein liquid, close to soy sauce"
+
+[foods."browning sauce"]
+fdc_id = 2039703          # no match; Kitchen Bouquet Browning & Seasoning Sauce
+grams = { teaspoon = 5 }  # label: 1 tsp = 5 mL
+
+[foods."cayenne powder"]
+fdc_id = 170932           # no match; Spices, pepper, red or cayenne
+
+[foods."cheddar cheese block"]
+fdc_id = 328637           # no match; Cheese, cheddar
+
+[foods."chicken breast strips"]
+fdc_id = 171077           # no match; chicken breast, boneless, skinless, raw
+
+[foods."chicken breasts"]
+fdc_id = 171077           # chicken breast, boneless, skinless, raw (USDA piece 272 g)
+if_line_has = { " can" = 171110 }   # "1 large can chicken breast": Chicken, canned, no broth
+
+[foods."chicken breast"]
+fdc_id = 171077
+if_line_has = { " can" = 171110 }
+
+[foods."chicken thighs"]
+fdc_id = 173627           # chicken thigh, meat only, raw (USDA: thigh without skin 149 g)
+
+[foods."clam juice"]
+fdc_id = 2616793          # no match; La Monica Gourmet Clam Juice (1/2 cup = 122 g)
+
+[foods."classico sun-dried tomato alfredo sauce"]
+fdc_id = 2370129          # no match; Classico Sun-dried Tomato Alfredo (1/4 cup = 60 g)
+grams = { jar = 425 }     # 15 oz jar (label); a size in the line wins
+
+[foods."classico fire roasted tomato and garlic red sauce"]
+fdc_id = 2615520          # matched garlic sauce; Classico Fire Roasted Tomato & Garlic
+grams = { jar = 680 }     # 24 oz jar (label)
+
+[foods."country time lemonade"]
+fdc_id = 2566006          # no match; Country Time lemonade drink mix (2 tbsp = 26 g)
+note = "USDA Branded has only the pink lemonade mix; same sugar per scoop"
+
+[foods."dei fratelli whole tomatoes"]
+fdc_id = 170051           # no match; Tomatoes, canned, packed in tomato juice
+
+[foods."family size tomato soup"]
+fdc_id = 172882           # no match; Soup, tomato, canned, condensed
+
+[foods."fine sea salt"]
+fdc_id = 173468           # no match; Salt, table
+
+[foods."sea salt"]
+fdc_id = 173468
+
+[foods."fresh lump crabmeat"]
+fdc_id = 171966           # no match; Crustaceans, crab, blue, canned (lump crab is cooked blue crab)
+
+[foods."lump crabmeat"]
+fdc_id = 171966
+
+[foods."frozen mixed veggies"]
+fdc_id = 2776225          # no match; Birds Eye petite mixed vegetables (3/4 cup = 85 g)
+grams = { bag = 454 }     # 16 oz bag (label)
+
+[foods."frozen veggies"]
+fdc_id = 2776225
+
+[foods."frozen mixed vegetables"]
+fdc_id = 2776225
+grams = { bag = 454 }
+
+[foods."instant yeast"]
+fdc_id = 175043           # no match; yeast, baker's, active dry (tsp 4 g)
+
+[foods."liquid smoke"]
+fdc_id = 2616316          # no match; Colgin Liquid Smoke (1 tsp = 4.5 g)
+
+[foods."nori sheets"]
+fdc_id = 168458           # no match; Seaweed, laver, raw (USDA: 10 sheets 26 g)
+grams = { count = 2.6 }
+
+[foods."old bay"]
+fdc_id = 2680387          # no match; OLD BAY Seasoning (1/4 tsp = 0.6 g)
+
+[foods."ramp leaves"]
+fdc_id = 169246           # no match; ramps are wild leeks: Leeks, raw
+
+[foods."refrigerator cheese ravioli"]
+fdc_id = 2614705          # see "pkgs refrigerator cheese ravioli"
+grams = { package = 255, count = 255 }
+
+[foods."scallion"]
+fdc_id = 170005           # no match; Onions, spring or scallions, raw (medium 15 g)
+
+[foods."seasoned rice vinegar (marukan)"]
+fdc_id = 2567899          # no match; Marukan Seasoned Gourmet Rice Vinegar
+grams = { tablespoon = 15 }   # label: 1 tbsp = 15 mL
+
+[foods."seasoned rice vinegar"]
+fdc_id = 2567899
+grams = { tablespoon = 15 }
+
+[foods."sherry"]
+fdc_id = 175112           # no match; Alcoholic beverage, wine, dessert, dry
+
+[foods."sherry vinegar"]
+fdc_id = 172240           # no match; red wine vinegar is the closest
+
+[foods."shortening"]
+fdc_id = 173584           # no match; Shortening, vegetable, household (cup 205 g)
+
+[foods."simply cranberry cocktail"]
+fdc_id = 2744219          # no match; Simply Cranberry Cocktail
+grams = { bottle = 1643 } # 52 fl oz bottle (label) x 31.6 g per fl oz (USDA cranberry cocktail)
+
+[foods."special cheeseburger sauce"]
+fdc_id = 171402           # no match; the line's other choice: Thousand Island, regular
+grams = { bottle = 473 }  # KRAFT Thousand Island: 16 fl oz bottle, 30 g per 2 tbsp (2561501)
+
+[foods."steakums"]
+fdc_id = 2267849          # no match; Steak-umm 100% beef sandwich steaks
+grams = { package = 255 } # 9 oz box (label)
+
+[foods."triple chip morsels"]
+fdc_id = 2710333          # no match; chocolate chips (12 oz bag)
+grams = { bag = 340 }
+
+[foods."vegetable stock"]
+fdc_id = 171583           # no match; Soup, vegetable broth, ready to serve
+
+[foods."white flour"]
+fdc_id = 790018           # no match; all-purpose flour, as "flour"
+
+[foods."wild black raspberries"]
+fdc_id = 167755           # no match; Raspberries, raw
+
+[foods."yogurt-covered raisins"]
+fdc_id = 2771144          # no match; Sun-Maid Vanilla Yogurt Covered Raisins (2 tbsp = 30 g)
+
+[foods."your favorite bbq sauce"]
+fdc_id = 2709750          # no match; Barbecue sauce
+
+[foods."bbq sauce"]
+fdc_id = 2709750
+
+[foods."unseasoned bread crumbs"]
+fdc_id = 174928           # matched seasoned crumbs; Bread, crumbs, dry, grated, plain
+
+[foods."betty crocker cake mix"]
+fdc_id = 2778963          # Betty Crocker Super Moist Yellow (13.25 oz box)
+grams = { box = 375, count = 375 }
+
+[foods."pistachio instant pudding"]
+fdc_id = 2679018          # JELL-O Pistachio Instant Pudding
+grams = { box = 96 }
+
+[foods."dream whip"]
+fdc_id = 2565983          # see "pkg dream whip": one envelope of the two in a box
+grams = { package = 37, envelope = 37, count = 37 }
+
+[foods."ranch mix"]
+fdc_id = 2680475          # matched light dressing; Hidden Valley dressing mix
+grams = { packet = 28, envelope = 28, package = 28, count = 28 }
+
+[foods."dry ranch dressing"]
+fdc_id = 2680475
+grams = { packet = 28, envelope = 28, package = 28, count = 28 }
+
+[foods."ranch dressing"]
+fdc_id = 173592           # Salad dressing, ranch, regular (FNDDS cup 240 g)
+grams = { cup = 240 }
+if_line_has = { "packet" = 2680475, "envelope" = 2680475, "seasoning" = 2680475, "dry" = 2680475 }
+
+[foods."beef bouillon"]
+fdc_id = 171560           # matched condensed broth; Soup, beef broth or bouillon, powder, dry (cube 3.6 g)
+
+[foods."chicken bouillon powder"]
+fdc_id = 171562           # matched beef bouillon; Soup, chicken broth or bouillon, dry (tsp 2 g)
+
+[foods."cooked rotisserie chicken"]
+fdc_id = 2705937          # Chicken, rotisserie, skin not eaten
+grams = { count = 490 }   # FNDDS: 1/2 chicken (yield after cooking, bone removed) 245 g
+
+[foods."rotisserie chicken"]
+fdc_id = 2705937
+grams = { count = 490 }
+
+[foods."whole chicken i use a rotisserie pre-cooked chicken from the deli"]
+fdc_id = 2705937
+grams = { count = 490 }
+
+[foods."egg whites"]
+fdc_id = 172183           # Egg, white, raw (large 33 g)
+
+[foods."hot dogs"]
+fdc_id = 2706166          # Hot dog, NFS
+grams = { count = 57 }    # FNDDS: 1 regular 57 g
+
+[foods."mini pretzels squares"]
+fdc_id = 2708249          # Pretzels, hard, plain, salted
+grams = { count = 1.5 }   # FNDDS: 1 miniature/bite size 1.5 g
+
+[foods."king-size snickers bars"]
+fdc_id = 169589
+grams = { count = 93, king-size = 93 }   # king size 3.29 oz, as "snickers bars"
+
+[foods."regular-sized snicker bar"]
+fdc_id = 169589
+grams = { count = 52.7 }  # Snickers bar 1.86 oz (Mars label)
+
+[foods."sleeve graham crackers"]
+fdc_id = 174957           # Cookies, graham crackers, plain or honey
+grams = { count = 136 }   # Honey Maid 14.4 oz box holds 3 sleeves
+
+[foods."graham cracker crust"]
+fdc_id = 167520           # Pie Crust, Graham Cracker, Ready Crust (USDA crust 183 g)
+grams = { count = 183 }
+
+[foods."prepared graham cracker crust"]
+fdc_id = 167520           # "prepared" = store-bought ready crust
+grams = { count = 183 }
+
+[foods."graham cracker pie shell"]
+fdc_id = 167520
+grams = { count = 183 }
+
+[foods."frozen pie crust"]
+fdc_id = 175024           # Pie crust, frozen, ready-to-bake (USDA: average crust 173 g)
+grams = { count = 173 }
+
+[foods."zucchini"]
+fdc_id = 169291           # matched baby zucchini (no cup weight); Squash, zucchini, raw
+
+[foods."squash"]
+fdc_id = 169291           # matched butternut; summer squash
+if_line_has = { "cooked" = 170488 }   # Squash, summer, cooked, drained (cup 180 g)
+
+[foods."turkey breast"]
+fdc_id = 171098
+if_line_has = { "slice" = 174572 }   # deli turkey breast, slice 28 g
+
+[foods."crisp-cooked bacon"]
+fdc_id = 167914           # Pork, cured, bacon, cooked (slice 8.1 g)
+grams = { strip = 8.1 }
+
+[foods."cooked bacon"]
+fdc_id = 2705889          # Pork bacon, cooked (FNDDS cup, pieces 84 g)
+
+[foods."mushrooms"]
+fdc_id = 169251           # Mushrooms, white, raw (cup pieces 70 g)
+if_line_has = { " can" = 169254, " jar" = 169254 }   # canned, drained (USDA can 132 g)
+
+[foods."sliced mushrooms"]
+fdc_id = 169251
+if_line_has = { " can" = 169254, " jar" = 169254 }
+
+[foods."pepperoni"]
+fdc_id = 174575           # as "pkg pepperoni": a 6 oz package
+grams = { package = 170 }
+
+[foods."frozen diced hash brown potatoes"]
+fdc_id = 170043           # matched hash browns with butter sauce; plain, frozen (cup 105 g)
+
+[foods."frozen hash browns shredded"]
+fdc_id = 170043
+
+[foods."frozen hash browns"]
+fdc_id = 170043
+
+[foods."pineapple tidbits"]
+fdc_id = 167767           # Pineapple, canned, juice pack, drained (cup 181 g)
+
+[foods."red potatoes"]
+fdc_id = 170029           # Potatoes, red, flesh and skin, raw (cup diced 75 g)
+
+[foods."sweet onion"]
+fdc_id = 170008
+grams = { cup = 160 }     # USDA onions, raw: cup chopped 160 g
+
+[foods."unbleached bread flour"]
+fdc_id = 168896           # Wheat flour, white, bread (cup 137 g)
+
+[foods."bread flour"]
+fdc_id = 168896
+
+[foods."splenda"]
+fdc_id = 2667044          # Splenda granulated (2 tsp = 1 g)
+
+[foods."butterscotch morsels"]
+fdc_id = 2672267          # Toll House butterscotch morsels (1 tbsp = 14 g)
+grams = { bag = 311 }     # 11 oz bag (label)
+
+[foods."nacho cheese"]
+fdc_id = 2421326          # Gehl's nacho cheese sauce
+grams = { can = 396 }     # 14 oz (label)
+
+[foods."unbaked pie shell"]
+fdc_id = 2708017          # Pie shell
+grams = { count = 170 }   # FNDDS: 1 pie shell (9" dia) 170 g
+
+[foods."baked pie shell"]
+fdc_id = 2708017
+grams = { count = 170 }
+
+[foods."angel food cake"]
+fdc_id = 2707854
+note = "USDA has only a slice (60 g), not a whole cake: not counted by count"
+
+[foods."beef tenderloin steaks"]
+fdc_id = 169542           # Beef, tenderloin, steak, lean and fat, raw (USDA steak 164 g)
+
+[foods."pasta noodles"]
+fdc_id = 169736           # matched Easy Mac; Pasta, dry, enriched
+grams = { jumbo = 10 }    # "24 jumbo pasta noodles": Barilla Jumbo Shells, 5 pieces = 50 g
+
+[foods."crusty bread"]
+fdc_id = 172675           # matched vegetable bread; Bread, french or vienna (loaf 454 g in [sizes])
+
+
+# --- Wrong matches found by the scan (2026-12-20) ---------------------------
+
+[foods."oreos (regular)"]
+fdc_id = 172718           # matched brownie mix
+grams = { package = 432, count = 12 }   # same as "oreos"
+
+[foods."sausage"]
+fdc_id = 2706191          # matched chorizo; Pork sausage
+
+[foods."teriyaki"]
+fdc_id = 2707445          # matched steak teriyaki; Teriyaki sauce (tbsp 16 g)
+
+[foods."blade roast"]
+fdc_id = 169493           # matched lamb shoulder; Beef, chuck, blade roast, lean and fat, raw
+
+[foods."pork baby back ribs"]
+fdc_id = 168299           # matched beef back ribs; Pork, fresh, backribs, lean and fat, raw
+
+[foods."bone-in beef short ribs"]
+fdc_id = 170826           # matched t-bone steak; Beef, chuck, short ribs, lean and fat, raw
+note = "USDA weight is boneless meat; the stated weight includes bone"
+
+[foods."navy beans"]
+fdc_id = 173747           # matched dry beans; Beans, navy, canned (cup 262 g)
+
+[foods."whole tomatoes with juice"]
+fdc_id = 170051           # matched tomato juice; Tomatoes, canned, packed in tomato juice
+
+[foods."tomatoes with juice"]
+fdc_id = 170051
+
+[foods."italian style diced tomatoes"]
+fdc_id = 170051           # matched spanish-style tomato sauce
+
+[foods."any flavor jell-o"]
+fdc_id = 168775           # matched sugar-free jelly; Gelatin desserts, dry mix (3 oz package 85 g)
+
+[foods."strawberry jell-o"]
+fdc_id = 168775           # matched strawberries
+
+[foods."strawberry jell-o mix"]
+fdc_id = 168775
+
+[foods."v-8 juice"]
+fdc_id = 170063           # matched acerola juice; Vegetable juice cocktail, canned
+
+[foods."v8"]
+fdc_id = 170063
+
+[foods."artichoke"]
+fdc_id = 169205           # matched Jerusalem artichokes; Artichokes (globe), raw
+
+[foods."cooking oil"]
+fdc_id = 2710180          # matched plantain cooked with oil; Vegetable oil, NFS
+
+[foods."vanilla yogurt"]
+fdc_id = 170888           # matched frozen yogurt; Yogurt, vanilla, low fat
+
+[foods."rice vinegar"]
+fdc_id = 172237           # matched wild rice; Vinegar, distilled (USDA has no plain rice vinegar)
+
+[foods."corn flakes"]
+fdc_id = 2708453          # Cereal, corn flakes, plain
+if_line_has = { "crushed" = 2778062 }   # same rule as "cornflakes"
+
+[foods."corn flake crumbs"]
+fdc_id = 2778062          # Kellogg's Corn Flakes Crumbs
+
+[foods."fresh blueberries"]
+fdc_id = 171711           # matched blueberry juice; Blueberries, raw (cup 148 g)
+
+[foods."plain potatoes"]
+fdc_id = 2709492          # matched potato sticks; Potato, mashed, NFS (cup 250 g)
+
+[foods."chex cereal"]
+fdc_id = 2776959          # matched Chex Mix; General Mills Rice Chex
+grams = { cup = 30 }      # label: 1 1/3 cup = 40 g
+
+[foods."hot water"]
+fdc_id = 173647           # matched water convolvulus (a vegetable); tap water
+
+[foods."very warm water"]
+fdc_id = 173647
+
+[foods."tepid water"]
+fdc_id = 173647
+
 # --- Twins ---------------------------------------------------------------
 # A food borrows its twin's portion weights and any nutrients it lacks
 # (Foundation foods often have no measures, no energy or no sodium).
@@ -316,6 +1045,60 @@ fdc_id = 170585          # Nuts, mixed, dry roasted, with peanuts, no salt
 170032 = 170026   # Potatoes, raw, skin <- Potatoes, flesh and skin, raw
 170899 = 328637   # Cheese, cheddar, sharp, sliced <- Cheese, cheddar (cup shredded)
 2758986 = 171009  # Mayonnaise, Regular <- Salad dressing, mayonnaise, regular
+# Foundation foods with no calories at all (2026-12-20). Without a twin
+# a line naming one is not counted.
+748608 = 171413   # Oil, olive, extra virgin <- Oil, olive, salad or cooking
+1750351 = 171413  # Oil, olive, extra light <- Oil, olive, salad or cooking
+748278 = 172336   # Oil, canola <- Oil, canola (SR)
+748323 = 171029   # Oil, corn <- Oil, corn, all purpose salad or cooking
+748366 = 171411   # Oil, soybean <- Oil, soybean, salad or cooking
+1750348 = 171410  # Oil, peanut <- Oil, peanut, salad or cooking
+1750349 = 172338  # Oil, sunflower <- Oil, sunflower, high oleic
+1750350 = 171027  # Oil, safflower <- Oil, safflower, high oleic
+321505 = 173468   # Salt, table, iodized <- Salt, table
+2758980 = 168165  # Raisins, dark, seedless <- (SR)
+2758979 = 168164  # Raisins, golden, seedless <- (SR)
+2758978 = 168162  # Plums, dried (prunes), uncooked <- (SR)
+2758976 = 171723  # Cranberries, dried, sweetened <- (SR)
+2758977 = 173033  # Grapefruit, raw <- Grapefruit, raw, all areas
+2727585 = 170005  # Green onion (scallion) <- Onions, spring or scallions, raw
+2727586 = 170499  # Shallots, peeled <- Shallots, raw
+2727584 = 169246  # Leeks, bulb and greens <- Leeks, raw
+2727581 = 173946  # Blackberries, raw <- (SR)
+2758975 = 167758  # Rhubarb, stalk, raw <- Rhubarb, raw
+2747675 = 167765  # Watermelon, seedless <- Watermelon, raw
+2758987 = 171019  # Salad dressing, Italian, regular <- (SR)
+2758981 = 168411  # Edamame, frozen, prepared <- (SR)
+2727583 = 169979  # Cabbage, napa <- Cabbage, chinese (pe-tsai), raw
+2727580 = 168454  # Rutabaga, peeled, raw <- Rutabagas, raw
+2727582 = 168566  # Tomatillos, dehusked, raw <- Tomatillos, raw
+2727579 = 169298  # Squash, spaghetti <- Squash, winter, spaghetti, raw
+2727587 = 167753  # Juice, prune <- Prune juice, canned
+2727588 = 167787  # Juice, pomegranate <- Pomegranate juice, bottled
+2727589 = 167807  # Juice, tart cherry <- Cherry juice, tart
+1999632 = 168462  # Spinach, baby <- Spinach, raw (cup 30 g)
+1750352 = 168462  # Spinach, baby <- Spinach, raw
+2346396 = 173904  # Oats, rolled, old fashioned <- Cereals, oats, regular and quick, dry
+2685577 = 169228  # Eggplant, raw <- Eggplant, raw (SR: cup cubes 82 g)
+2685573 = 169986  # Cauliflower, raw <- (SR: cup 107 g, heads)
+2258587 = 168568  # Carrots, baby, raw <- (SR: medium 10 g)
+2346408 = 169977  # Cabbage, red, raw <- (SR: cup, heads)
+2346407 = 169975  # Cabbage, green, raw <- (SR: cup, heads)
+2258589 = 169383  # Peppers, bell, yellow <- Peppers, sweet, yellow (large 186 g)
+1105430 = 171688  # Apples, red delicious <- Apples, raw, with skin (medium 182 g)
+1750339 = 171688  # Apples, red delicious <- Apples, raw, with skin
+2346398 = 169124  # Pineapple, raw <- (SR: cup chunks 165 g)
+2346393 = 170567  # Nuts, almonds, whole, raw <- Nuts, almonds (cup 143 g)
+2727569 = 171474  # Chicken, breast, meat and skin <- (SR)
+2727567 = 172385  # Chicken, thigh, meat and skin <- (SR: thigh 193 g)
+2727575 = 168238  # Pork, chop, center cut <- loin chop, bone-in (chop 199 g)
+790146 = 168896   # Flour, bread, unbleached <- Wheat flour, white, bread (cup 137 g)
+2346402 = 170029  # Potatoes, red, without skin <- Potatoes, red, flesh and skin
+2709784 = 168409  # Cucumber, raw (FNDDS) <- Cucumber, with peel (one 301 g)
+2346406 = 168409  # Cucumber, with peel (Foundation) <- (SR)
+2685572 = 170390  # Cabbage, bok choy <- Cabbage, chinese (pak-choi), raw
+2685574 = 170406  # Collards, raw <- (SR: cup 36 g)
+2685568 = 169291  # Squash, zucchini <- (SR)
 
 # --- Standard container sizes by food ---------------------------------------
 # Net weights of common US cans and packages, used when a recipe line gives
@@ -337,7 +1120,6 @@ fdc_id = 170585          # Nuts, mixed, dry roasted, with peanuts, no salt
 2709741 = { can = 284 }   # Enchilada sauce, red: 10 oz
 2709742 = { can = 284 }   # Enchilada sauce, green: 10 oz
 2709923 = { can = 418 }   # Corn, creamed: 14.75 oz
-170868 = { tub = 227 }    # Dessert topping (Cool Whip): 8 oz
 171165 = { envelope = 28 }  # Soup, onion, dry mix: 1 oz
 171565 = { package = 25 }   # Gravy, brown, dry: 0.87 oz
 2710005 = { package = 7, envelope = 7 }  # Yeast: 1/4 oz
@@ -358,6 +1140,19 @@ fdc_id = 170585          # Nuts, mixed, dry roasted, with peanuts, no salt
 171249 = { cup = 100 }    # Cheese, romano: grated, like parmesan
 173418 = { package = 227, block = 227 }   # Cheese, cream: 8 oz
 168576 = { count = 14 }   # Peppers, jalapeno: USDA SR 'pepper' 14 g
+2346405 = { stalk = 40 }  # Celery, raw: a medium stalk (USDA lists large first, 64 g)
+169988 = { stalk = 40 }   # Celery, raw (SR)
+170052 = { can = 411 }    # Tomatoes, canned, stewed: 14.5 oz
+2680475 = { packet = 28, envelope = 28, package = 28 }  # Hidden Valley dressing mix: 1 oz packet
+2346408 = { count = 839, head = 839 }  # Cabbage, red: USDA SR medium head 839 g
+2346407 = { count = 908, head = 908 }  # Cabbage, green: USDA SR medium head 908 g
+2346395 = { count = 1.5 } # Nuts, pecans, halves: USDA SR 1 oz = 19 halves
+2706166 = { count = 57 }  # Hot dog, NFS: FNDDS 1 regular 57 g
+170868 = { tub = 227, count = 227 }  # Cool Whip: an 8 oz tub
+173244 = { box = 375 }    # Cake, yellow, light, dry mix: Betty Crocker 13.25 oz box
+2708017 = { count = 170 } # Pie shell: FNDDS 9" shell 170 g
+2708018 = { count = 210 } # Pie shell, graham cracker: FNDDS 9" shell 210 g
+2644287 = { can = 255, cup = 179 }  # Beans, cannellini, canned, drained: 15 oz can; cup as SR cooked white beans
 170499 = { count = 40 }   # Shallots: one shallot, about 40 g
 2706284 = { count = 170 } # Fish, salmon, raw: 6 oz fillet
 2646170 = { count = 174 } # Chicken breast, boneless, skinless: one breast

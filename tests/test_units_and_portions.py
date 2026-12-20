@@ -8,6 +8,7 @@ from recipe_nutrition.units import normalize_unit
     ("Tbsp", "tablespoon"),
     ("T", "tablespoon"),
     ("Tbls", "tablespoon"),
+    ("ribs", "stalk"),
     ("t", "teaspoon"),
     ("tsp.", "teaspoon"),
     ("cups", "cup"),

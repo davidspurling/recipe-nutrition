@@ -43,8 +43,34 @@ def test_size_after_a_container(line, quantity, size):
 
 
 def test_equivalent_amount_is_not_a_size():
+    # The line's own weight is used instead of the cup (it is not a size of each).
     item = parse_line("1 cup (100 g) flour")
-    assert (item.quantity, item.unit, item.per_item_quantity) == (1.0, "cup", None)
+    assert (item.quantity, item.unit, item.per_item_quantity) == (100.0, "gram", None)
+
+
+@pytest.mark.parametrize("line, quantity, unit", [
+    ("2/3 cup (150 g) sour dough starter", 150.0, "gram"),
+    ("1 1/2 tsp (15 g) fine sea salt", 15.0, "gram"),
+    ("8 oz (227 g) cream cheese", 8.0, "ounce"),     # already a weight: kept
+])
+def test_stated_weight_wins(line, quantity, unit):
+    item = parse_line(line)
+    assert (item.quantity, item.unit) == (quantity, unit)
+
+
+@pytest.mark.parametrize("line", [
+    "1 9-inch graham cracker crust",
+    "1 (9-inch) frozen pie crust",
+    "1 deep-dish 9-inch graham cracker crust",
+])
+def test_inches_are_a_size_not_a_unit(line):
+    item = parse_line(line)
+    assert (item.quantity, item.unit) == (1.0, None)
+
+
+def test_pinch_is_not_an_inch():
+    item = parse_line("1 pinch salt")
+    assert item.unit == "pinch"
 
 
 @pytest.mark.parametrize("line, quantity, size, unit", [

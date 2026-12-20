@@ -51,6 +51,11 @@ def to_grams(quantity, unit, portions, override_grams=None, item_words=(), line_
         return quantity * MASS_GRAMS[unit], unit
 
     if is_volume(unit):
+        for other, grams in (override_grams or {}).items():
+            # "4 tbsp peanuts" when the table gives grams per cup.
+            if is_volume(other):
+                each = grams / VOLUME_TSP[other] * VOLUME_TSP[unit]
+                return quantity * each, f"override: {grams} g per {other}, converted"
         return volume_to_grams(quantity, unit, portions, line_words)
 
     if unit is None:

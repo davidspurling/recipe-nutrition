@@ -6,6 +6,8 @@ names it):
     [foods."flour"]
     fdc_id = 789890          # the food to use instead of the match
     volume_fdc_id = 168878   # the food when measured by volume (cups, spoons)
+    cooked_fdc_id = 169737   # the food only when the line says "cooked"
+    if_line_has = { "95%" = 171790 }   # the food when the line has this text
     portions_from = 169761   # take portion weights from this food instead
     grams = { cup = 125, count = 2 }   # grams in one unit; "count" = one item
     note = "why"             # for people; ignored by the code
@@ -16,6 +18,15 @@ fdc_id, portions_from or grams. Unknown keys are an error.
 volume_fdc_id is for foods bought raw but measured cooked: "1 lb chicken"
 is raw, "2 cups chicken" is cooked. A line that says "uncooked", "raw" or
 "dry" always uses fdc_id; one that says "cooked" uses volume_fdc_id. The first such word wins.
+
+cooked_fdc_id is for foods measured dry even by volume ("2 cups elbow
+macaroni"): only a line whose first such word is "cooked" uses it. An
+entry sets volume_fdc_id or cooked_fdc_id, not both.
+
+if_line_has picks the food from text anywhere in the line, case ignored:
+"1 lb ground beef (93% lean)" or "extra-lean ground beef". The text found
+first in the line wins. It replaces fdc_id; volume_fdc_id and
+cooked_fdc_id still apply on top. It needs fdc_id for lines without it.
 
 A second table names a twin for a food, whatever the recipe calls it: a
 very similar food whose portion weights are used, and whose nutrient
@@ -60,7 +71,7 @@ from importlib import resources
 from recipe_nutrition.custom import CustomFoodError, from_label
 from recipe_nutrition.units import normalize_unit
 
-KNOWN_KEYS = {"fdc_id", "volume_fdc_id", "portions_from", "grams", "note", "custom"}
+KNOWN_KEYS = {"fdc_id", "volume_fdc_id", "cooked_fdc_id", "if_line_has", "portions_from", "grams", "note", "custom"}
 KNOWN_TABLES = {"foods", "twins", "sizes", "parts", "custom"}
 # A part's name and the words in a line that ask for it.
 PART_WORDS = {"zest": {"zest", "zested", "peel", "rind"}, "juice": {"juice", "juiced"}}
@@ -70,6 +81,8 @@ PART_WORDS = {"zest": {"zest", "zested", "peel", "rind"}, "juice": {"juice", "ju
 class Override:
     fdc_id: int | None = None
     volume_fdc_id: int | None = None
+    cooked_fdc_id: int | None = None
+    if_line_has: dict = field(default_factory=dict)   # {lowercase text: fdc_id}
     portions_from: int | None = None
     grams: dict = field(default_factory=dict)
     note: str | None = None
@@ -209,9 +222,10 @@ def all_fdc_ids(overrides):
     """Every FDC ID the overrides name, in any table."""
     ids = set()
     for entry in overrides.foods.values():
-        for fdc_id in (entry.fdc_id, entry.volume_fdc_id, entry.portions_from):
+        for fdc_id in (entry.fdc_id, entry.volume_fdc_id, entry.cooked_fdc_id, entry.portions_from):
             if fdc_id is not None:
                 ids.add(fdc_id)
+        ids.update(entry.if_line_has.values())
     for fdc_id, twin in overrides.twins.items():
         ids.add(fdc_id)
         ids.add(twin)
@@ -227,10 +241,13 @@ def missing_foods(overrides, db):
     """Return a message for every FDC ID in overrides that db lacks."""
     problems = []
     for name, entry in overrides.foods.items():
-        for key in ("fdc_id", "volume_fdc_id", "portions_from"):
+        for key in ("fdc_id", "volume_fdc_id", "cooked_fdc_id", "portions_from"):
             fdc_id = getattr(entry, key)
             if fdc_id is not None and db.food(fdc_id) is None:
                 problems.append(f"foods.{name}: {key} {fdc_id} is not in the database")
+        for text, fdc_id in entry.if_line_has.items():
+            if db.food(fdc_id) is None:
+                problems.append(f"foods.{name}: if_line_has '{text}' {fdc_id} is not in the database")
     for fdc_id, twin in overrides.twins.items():
         for value in (fdc_id, twin):
             if db.food(value) is None:
@@ -259,9 +276,11 @@ def parse_entry(path, name, entry):
     override = Override(
         fdc_id=entry.get("fdc_id"),
         volume_fdc_id=entry.get("volume_fdc_id"),
+        cooked_fdc_id=entry.get("cooked_fdc_id"),
         portions_from=entry.get("portions_from"),
         note=entry.get("note"),
         grams=parse_grams(path, name, entry.get("grams", {})),
+        if_line_has=parse_if_line_has(path, name, entry.get("if_line_has", {})),
     )
     custom = entry.get("custom")
     if custom is not None:
@@ -274,7 +293,23 @@ def parse_entry(path, name, entry):
         raise OverrideError(f"{path}: {name}: set fdc_id, portions_from, grams or custom")
     if override.volume_fdc_id is not None and override.fdc_id is None:
         raise OverrideError(f"{path}: {name}: volume_fdc_id needs fdc_id for weights and counts")
+    if override.cooked_fdc_id is not None and override.fdc_id is None:
+        raise OverrideError(f"{path}: {name}: cooked_fdc_id needs fdc_id for lines that don't say cooked")
+    if override.cooked_fdc_id is not None and override.volume_fdc_id is not None:
+        raise OverrideError(f"{path}: {name}: set volume_fdc_id or cooked_fdc_id, not both")
+    if override.if_line_has and override.fdc_id is None:
+        raise OverrideError(f"{path}: {name}: if_line_has needs fdc_id for lines without that text")
     return override
+
+
+def parse_if_line_has(path, name, table):
+    """{lowercase text: fdc_id} from an if_line_has table."""
+    result = {}
+    for text, fdc_id in table.items():
+        if not text.strip() or not isinstance(fdc_id, int) or isinstance(fdc_id, bool):
+            raise OverrideError(f"{path}: {name}: if_line_has needs text = FDC ID")
+        result[text.strip().lower()] = fdc_id
+    return result
 
 
 def parse_grams(path, name, table):

@@ -168,6 +168,36 @@ def test_raw_by_weight_cooked_by_volume(db, item, expected):
     assert ("counted as cooked" in line.notes) == (expected == 5)
 
 
+COOKED_ONLY = Overrides(foods={"macaroni": Override(fdc_id=1, cooked_fdc_id=5)})
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("2 cups macaroni", 1),             # by volume, still dry
+    ("2 cups uncooked macaroni", 1),
+    ("2 cups cooked macaroni", 5),
+    ("8 oz macaroni", 1),
+])
+def test_cooked_food_only_when_the_line_says_cooked(db, text, expected):
+    item = Item(name="macaroni", quantity=2, unit="cup", text=text)
+    line = analyze([item], db, COOKED_ONLY).lines[0]
+    assert line.fdc_id == expected
+
+
+BY_TEXT = Overrides(foods={"ground beef": Override(fdc_id=1, if_line_has={"95%": 4, "80/20": 6})})
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("1 lb ground beef", 1),
+    ("1 lb ground beef (95% lean)", 4),
+    ("1 lb ground beef, 80/20", 6),
+    ("1 lb 80/20 ground beef (or 95% lean)", 6),    # the first one in the line wins
+])
+def test_text_in_the_line_picks_the_food(db, text, expected):
+    item = Item(name="ground beef", quantity=1, unit="lb", text=text)
+    line = analyze([item], db, BY_TEXT).lines[0]
+    assert line.fdc_id == expected
+
+
 def test_name_with_trailing_period_finds_override(db):
     line = analyze([Item(name="rice.", quantity=1, unit="cup")], db, RAW_OR_COOKED).lines[0]
     assert line.fdc_id == 5
@@ -204,3 +234,45 @@ def test_parts_of_a_fruit(db, text, fdc_id, grams):
     line = analyze([item], db, LIME_PARTS).lines[0]
     assert line.fdc_id == fdc_id
     assert line.grams == grams
+
+
+def test_atwater_specific_beats_general(db):
+    result = analyze([Item(name="cannellini beans", quantity=100, unit="g", fdc_id=14)], db)
+    assert result.totals["energy_kcal"] == pytest.approx(112)
+
+
+def test_empty_food_uses_its_copy_with_values(db):
+    # 10 has no values; 11 has the same description (and a trailing space).
+    item = Item(name="whole wheat spaghetti", quantity=200, unit="g", fdc_id=10)
+    line = analyze([item], db).lines[0]
+
+    assert line.counted
+    assert line.nutrients["energy_kcal"] == pytest.approx(376 * 2)
+    assert "USDA lists this food twice: values from FDC 11" in line.notes
+
+
+def test_food_with_no_calories_is_not_counted(db):
+    # Counting it would add 0 kcal and look fine.
+    item = Item(name="extra virgin olive oil", quantity=30, unit="g", fdc_id=12)
+    result = analyze([item], db)
+
+    line = result.lines[0]
+    assert not line.counted
+    assert line.reason == "USDA has no calories for Oil, olive, extra virgin (FDC 12)"
+    assert result.totals["energy_kcal"] == 0
+
+
+def test_food_with_no_calories_uses_its_twin(db):
+    overrides = Overrides(twins={12: 13})
+    item = Item(name="extra virgin olive oil", quantity=2, unit="tablespoons", fdc_id=12)
+    line = analyze([item], db, overrides).lines[0]
+
+    assert line.counted
+    assert line.grams == pytest.approx(27)
+    assert line.nutrients["energy_kcal"] == pytest.approx(884 * 0.27)
+
+
+def test_override_cup_converts_to_spoons(db):
+    overrides = Overrides(sizes={7: {"cup": 160.0}})
+    line = analyze([Item(name="tomatoes", quantity=4, unit="tbsp", fdc_id=7)], db, overrides).lines[0]
+    assert line.grams == pytest.approx(40)

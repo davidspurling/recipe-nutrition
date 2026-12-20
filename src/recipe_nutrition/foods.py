@@ -94,6 +94,34 @@ class FoodDatabase:
         )
         return dict(rows.fetchall())
 
+    def has_energy(self, fdc_id):
+        """True if the food has a calorie value (Energy or an Atwater one)."""
+        row = self.conn.execute(
+            "SELECT 1 FROM food_nutrient WHERE fdc_id = ? AND nutrient_id IN (?, ?, ?)",
+            (fdc_id, ENERGY, ENERGY_ATWATER_SPECIFIC, ENERGY_ATWATER_GENERAL),
+        ).fetchone()
+        return row is not None
+
+    def same_food_with_energy(self, fdc_id):
+        """Another food with the same description that has calories, or None.
+
+        USDA sometimes lists one food twice, once without nutrients
+        ("Pasta, dry, whole grain, spaghetti" 2758999 is empty, 2759000
+        has its values). Case and outer spaces don't matter; the lowest
+        FDC ID wins when there are several.
+        """
+        food = self.food(fdc_id)
+        if food is None:
+            return None
+        rows = self.conn.execute(
+            "SELECT fdc_id FROM food WHERE lower(trim(description)) = ? AND fdc_id != ? ORDER BY fdc_id",
+            (food.description.strip().lower(), fdc_id),
+        )
+        for (other_id,) in rows.fetchall():
+            if self.has_energy(other_id):
+                return other_id
+        return None
+
     def portions(self, fdc_id):
         """Return the food's household measures as Portions, in USDA order."""
         rows = self.conn.execute(

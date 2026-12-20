@@ -3,6 +3,8 @@
 Only the first name in a line is used ("butter or oil" counts butter);
 Item.text keeps the whole line.
 """
+import re
+
 from ingredient_parser import parse_ingredient
 from ingredient_parser.dataclasses import CompositeIngredientAmount
 
@@ -33,11 +35,41 @@ def from_parsed(parsed, text):
         size = find_size(parsed.amount)
         if size is not None:
             item.per_item_quantity, item.per_item_unit, _ = amount_parts(size)
+        else:
+            stated = stated_weight(parsed.amount)
+            if stated is not None:
+                item.quantity, item.unit, item.quantity_max = amount_parts(stated)
     # "2 large eggs": the parser files "large" as a size, not a unit.
     size = getattr(parsed, "size", None)
     if item.unit is None and size is not None:
         item.unit = size.text
+    if is_inch_size(item.unit):
+        # "1 9-inch pie crust": the inches are the crust's size, not an amount.
+        item.unit = None
     return item
+
+
+def is_inch_size(unit):
+    """True for a size in inches the parser gave as the unit ("9 inch", "(9 inch)")."""
+    if unit is None:
+        return False
+    return re.search(r"\binch", unit.lower()) is not None
+
+
+def stated_weight(amounts):
+    """The weight a line gives besides a cup or count, or None.
+
+    "2/3 cup (150 g) starter", "1 1/2 tsp (15 g) salt": the line's own
+    weight is better than any cup-to-grams conversion.
+    """
+    first_unit = normalize_unit(unit_text(getattr(amounts[0], "unit", None)))
+    if is_mass(first_unit):
+        return None
+    for amount in amounts[1:]:
+        unit = normalize_unit(unit_text(getattr(amount, "unit", None)))
+        if is_mass(unit) and not isinstance(amount, CompositeIngredientAmount):
+            return amount
+    return None
 
 
 def find_size(amounts):

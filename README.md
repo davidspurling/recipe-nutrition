@@ -50,7 +50,7 @@ It is an estimate, not a lab result: show the matches to whoever reads it.
 ## Install
 
 ```
-pip install "recipe-nutrition[nlp] @ git+https://github.com/davidspurling/recipe-nutrition@v0.2.0"
+pip install "recipe-nutrition[nlp] @ git+https://github.com/davidspurling/recipe-nutrition@v0.2.1"
 ```
 
 The `nlp` extra brings the ingredient parser.

@@ -67,6 +67,8 @@ ALIASES = {
     "pk": "package",
     "pkt": "packet",
     "env": "envelope",
+    "rib": "stalk",       # "2 ribs celery"
+    "ribs": "stalk",
 }
 
 # Units that hold a given amount: "1 can (15 oz)" means 15 oz in each can.

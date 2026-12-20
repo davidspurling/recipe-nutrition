@@ -154,6 +154,29 @@ def nutrients_per_100g(values, twin_values):
 RAW_OR_COOKED_WORD = re.compile(r"\b(uncooked|raw|dry|cooked)\b", re.IGNORECASE)
 
 
+def raw_or_cooked_word(item):
+    """The line's first of "uncooked", "raw", "dry", "cooked" (lowercase), or None."""
+    match = RAW_OR_COOKED_WORD.search(item.text or item.name)
+    if match is None:
+        return None
+    return match.group(1).lower()
+
+
+def food_for_line_text(item, if_line_has):
+    """(text, fdc_id) for the if_line_has text found first in the line, or (None, None)."""
+    line = (item.text or item.name).lower()
+    best_text = None
+    best_at = None
+    for text in if_line_has:
+        at = line.find(text)
+        if at >= 0 and (best_at is None or at < best_at):
+            best_text = text
+            best_at = at
+    if best_text is None:
+        return None, None
+    return best_text, if_line_has[best_text]
+
+
 def use_cooked(item):
     """For a food with raw and cooked forms: is this line the cooked one?
 
@@ -161,9 +184,9 @@ def use_cooked(item):
     cooked chicken (or 1.5 lbs raw)"); else by volume means cooked, by
     weight or count means raw.
     """
-    match = RAW_OR_COOKED_WORD.search(item.text or item.name)
-    if match is not None:
-        return match.group(1).lower() == "cooked"
+    word = raw_or_cooked_word(item)
+    if word is not None:
+        return word == "cooked"
     return is_volume(normalize_unit(item.unit))
 
 
@@ -265,8 +288,15 @@ def analyze_line(item, db, overrides):
     fdc_id = item.fdc_id
     if override is not None and override.fdc_id is not None:
         fdc_id = override.fdc_id
+        text, picked = food_for_line_text(item, override.if_line_has)
+        if picked is not None:
+            fdc_id = picked
+            result.notes.append(f"'{text}' in the line picked the food")
         if override.volume_fdc_id is not None and use_cooked(item):
             fdc_id = override.volume_fdc_id
+            result.notes.append("counted as cooked")
+        if override.cooked_fdc_id is not None and raw_or_cooked_word(item) == "cooked":
+            fdc_id = override.cooked_fdc_id
             result.notes.append("counted as cooked")
     if fdc_id is None:
         result.reason = "no USDA match"
@@ -282,11 +312,26 @@ def analyze_line(item, db, overrides):
         result.reason = f"food {fdc_id} is not in the database"
         return result
     result.fdc_id = fdc_id
-    result.description = food.description
+    result.description = food.description.strip()
 
     twin_id = overrides.twins.get(fdc_id)
     if twin_id is not None and db.food(twin_id) is None:
         raise ValueError(f"twin of {fdc_id}: food {twin_id} is not in the database")
+    if twin_id is None and not db.has_energy(fdc_id):
+        # USDA sometimes lists a food twice, once with no values.
+        twin_id = db.same_food_with_energy(fdc_id)
+        if twin_id is not None:
+            result.notes.append(f"USDA lists this food twice: values from FDC {twin_id}")
+
+    values = db.nutrients(fdc_id)
+    twin_values = {}
+    if twin_id is not None:
+        twin_values = db.nutrients(twin_id)
+    per_100g, notes = nutrients_per_100g(values, twin_values)
+    if ENERGY_KEY not in per_100g:
+        # Counting it would add 0 calories without saying so.
+        result.reason = f"USDA has no calories for {food.description.strip()} (FDC {fdc_id})"
+        return result
     portions_id = fdc_id
     if twin_id is not None:
         portions_id = twin_id
@@ -308,11 +353,6 @@ def analyze_line(item, db, overrides):
         result.reason = str(reason)
         return result
 
-    values = db.nutrients(fdc_id)
-    twin_values = {}
-    if twin_id is not None:
-        twin_values = db.nutrients(twin_id)
-    per_100g, notes = nutrients_per_100g(values, twin_values)
     factor = grams / 100
     for key, amount in per_100g.items():
         result.nutrients[key] = amount * factor
