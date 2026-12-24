@@ -150,6 +150,7 @@ grams = { box = 432 }
 
 [foods."corn"]
 fdc_id = 169214   # matched raw corn; recipe lines with "can" mean canned
+if_line_has = { " ear " = 169998, " ears " = 169998, " cob" = 169998 }   # Corn, sweet, yellow, raw
 grams = { can = 432 }
 note = "Corn, sweet, yellow, canned, whole kernel, drained (15.25 oz can)"
 
@@ -1023,6 +1024,166 @@ fdc_id = 173647
 [foods."tepid water"]
 fdc_id = 173647
 
+# --- Second comparison with published recipes (2026-12-24) ------------------
+
+# Raw roasts that matched a cooked one (about a third too many calories).
+[foods."bottom round roast"]
+fdc_id = 174058           # Beef, round, bottom round, roast, lean only, choice, raw
+
+[foods."bottom round beef roast"]
+fdc_id = 174058           # Beef, round, bottom round, roast, lean only, choice, raw
+
+[foods."beef bottom round roast"]
+fdc_id = 174058           # Beef, round, bottom round, roast, lean only, choice, raw
+
+[foods."round roast"]
+fdc_id = 174058           # Beef, round, bottom round, roast, lean only, choice, raw
+
+[foods."rump roast"]
+fdc_id = 174058           # Beef, round, bottom round, roast, lean only, choice, raw
+
+[foods."beef rump roast"]
+fdc_id = 174058           # Beef, round, bottom round, roast, lean only, choice, raw
+
+[foods."top round roast"]
+fdc_id = 173983           # Beef, round, top round roast, lean and fat, choice, raw
+
+[foods."beef top round roast"]
+fdc_id = 173983           # Beef, round, top round roast, lean and fat, choice, raw
+
+[foods."eye of round roast"]
+fdc_id = 171746           # Beef, round, eye of round roast, lean and fat, choice, raw
+
+[foods."beef eye of round roast"]
+fdc_id = 171746           # Beef, round, eye of round roast, lean and fat, choice, raw
+
+[foods."sirloin tip roast"]
+fdc_id = 168646           # Beef, round, tip round, roast, lean and fat, choice, raw
+
+[foods."beef sirloin tip roast"]
+fdc_id = 168646           # Beef, round, tip round, roast, lean and fat, choice, raw
+
+[foods."yellow potatoes"]
+fdc_id = 2346403          # matched yellow onions; Potatoes, gold, without skin, raw
+
+[foods."yellow potato"]
+fdc_id = 2346403          # matched yellow onions; Potatoes, gold, without skin, raw
+
+[foods."worcestershire"]
+fdc_id = 2707447          # no match, or soy sauce; Worcestershire sauce
+
+[foods."low-sodium worcestershire sauce"]
+fdc_id = 2707447          # no match, or soy sauce; Worcestershire sauce
+
+[foods."reduced-sodium worcestershire sauce"]
+fdc_id = 2707447          # no match, or soy sauce; Worcestershire sauce
+
+# Cooked or canned unless the line says dried or frozen (matched green peas or nothing).
+[foods."black-eyed peas"]
+fdc_id = 173759           # Cowpeas, common (blackeyes), mature seeds, cooked, boiled
+if_line_has = { "dried" = 173758, " dry " = 173758, "frozen" = 168403 }
+
+[foods."black eyed peas"]
+fdc_id = 173759           # Cowpeas, common (blackeyes), mature seeds, cooked, boiled
+if_line_has = { "dried" = 173758, " dry " = 173758, "frozen" = 168403 }
+
+[foods."blackeyed peas"]
+fdc_id = 173759           # Cowpeas, common (blackeyes), mature seeds, cooked, boiled
+if_line_has = { "dried" = 173758, " dry " = 173758, "frozen" = 168403 }
+
+[foods."low-sodium black-eyed peas"]
+fdc_id = 173759           # Cowpeas, common (blackeyes), mature seeds, cooked, boiled
+if_line_has = { "dried" = 173758, " dry " = 173758, "frozen" = 168403 }
+
+[foods."canned black-eyed peas"]
+fdc_id = 173759           # Cowpeas, common (blackeyes), mature seeds, cooked, boiled
+if_line_has = { "dried" = 173758, " dry " = 173758, "frozen" = 168403 }
+
+[foods."dried black-eyed peas"]
+fdc_id = 173758           # Cowpeas, common (blackeyes), mature seeds, raw (cup 167 g)
+
+[foods."dry black-eyed peas"]
+fdc_id = 173758           # Cowpeas, common (blackeyes), mature seeds, raw (cup 167 g)
+
+[foods."frozen black-eyed peas"]
+fdc_id = 168403           # Cowpeas (blackeyes), immature seeds, frozen, unprepared
+
+[foods."skim milk"]
+fdc_id = 171269           # matched evaporated or lactose-free; Milk, nonfat, fluid
+
+[foods."fat-free milk"]
+fdc_id = 171269           # matched evaporated or lactose-free; Milk, nonfat, fluid
+
+[foods."fat free milk"]
+fdc_id = 171269           # matched evaporated or lactose-free; Milk, nonfat, fluid
+
+[foods."nonfat milk"]
+fdc_id = 171269           # matched evaporated or lactose-free; Milk, nonfat, fluid
+
+[foods."non-fat milk"]
+fdc_id = 171269           # matched evaporated or lactose-free; Milk, nonfat, fluid
+
+[foods."low-sodium beef broth"]
+fdc_id = 172889           # matched chicken broth; Soup, beef broth, less/reduced sodium
+
+[foods."low sodium beef broth"]
+fdc_id = 172889           # matched chicken broth; Soup, beef broth, less/reduced sodium
+
+[foods."unsalted beef broth"]
+fdc_id = 172889           # matched chicken broth; Soup, beef broth, less/reduced sodium
+
+# "1 package coleslaw" is the bag of shredded cabbage; "1 cup coleslaw" stays the dressed salad.
+[foods."coleslaw"]
+fdc_id = 2709815
+if_line_has = { " package" = 169975, " pkg" = 169975, " bag" = 169975 }
+grams = { package = 397, bag = 397 }   # a 14 oz bag
+
+[foods."coleslaw mix"]
+fdc_id = 169975           # matched coleslaw with fruit; Cabbage, raw (cup shredded 70 g)
+grams = { package = 397, bag = 397, cup = 70 }   # a 14 oz bag
+
+[foods."ground flax seed"]
+fdc_id = 2262075          # Flaxseed, ground
+
+[foods."ground flax seeds"]
+fdc_id = 2262075          # Flaxseed, ground
+
+[foods."ground flax"]
+fdc_id = 2262075          # Flaxseed, ground
+
+[foods."corn cobs"]
+fdc_id = 169998           # Corn, sweet, yellow, raw
+if_line_has = { " can " = 169214, " cans " = 169214 }
+grams = { can = 432 }
+
+[foods."corn cob"]
+fdc_id = 169998           # Corn, sweet, yellow, raw
+if_line_has = { " can " = 169214, " cans " = 169214 }
+grams = { can = 432 }
+
+[foods."cobs corn"]
+fdc_id = 169998           # Corn, sweet, yellow, raw
+if_line_has = { " can " = 169214, " cans " = 169214 }
+grams = { can = 432 }
+
+[foods."corn on the cob"]
+fdc_id = 169998           # Corn, sweet, yellow, raw
+if_line_has = { " can " = 169214, " cans " = 169214 }
+grams = { can = 432 }
+
+[foods."fresh corn"]
+fdc_id = 169998           # Corn, sweet, yellow, raw
+if_line_has = { " can " = 169214, " cans " = 169214 }
+grams = { can = 432 }
+
+[foods."sweet corn"]
+fdc_id = 169998           # Corn, sweet, yellow, raw
+if_line_has = { " can " = 169214, " cans " = 169214 }
+grams = { can = 432 }
+
+[foods."stevia sweetener"]
+fdc_id = 2710264          # matched a 1 g package; Sugar substitute, stevia, powder
+
 # --- Twins ---------------------------------------------------------------
 # A food borrows its twin's portion weights and any nutrients it lacks
 # (Foundation foods often have no measures, no energy or no sodium).
@@ -1099,6 +1260,14 @@ fdc_id = 173647
 2685572 = 170390  # Cabbage, bok choy <- Cabbage, chinese (pak-choi), raw
 2685574 = 170406  # Collards, raw <- (SR: cup 36 g)
 2685568 = 169291  # Squash, zucchini <- (SR)
+
+# 2026-12-24
+2346403 = 170026  # Potatoes, gold, without skin <- Potatoes, flesh and skin, raw
+2346401 = 170027  # Potatoes, russet, without skin <- Potatoes, russet, flesh and skin
+2647437 = 170887  # Yogurt, plain, nonfat <- Yogurt, plain, skim milk (cup 245 g)
+2259792 = 170874  # Buttermilk, low fat <- Milk, buttermilk, lowfat (cup 245 g)
+2262075 = 169414  # Flaxseed, ground <- Seeds, flaxseed
+2515374 = 170162  # Nuts, cashew nuts, raw <- (SR)
 
 # --- Standard container sizes by food ---------------------------------------
 # Net weights of common US cans and packages, used when a recipe line gives
@@ -1178,6 +1347,12 @@ fdc_id = 173647
 2747662 = { count = 120 }                          # Poblano pepper: a typical one
 171481 = { cup = 140 }                             # Turkey, roasted: cup diced
 2709960 = { bag = 340 }                            # Frozen peas: 12 oz bag
+
+# 2026-12-24
+2262075 = { teaspoon = 2.5, tablespoon = 7 }       # Flaxseed, ground (SR; it lists whole seeds first)
+2515374 = { cup = 130 }                            # Cashews, raw (FNDDS)
+173759 = { can = 255 }                             # Black-eyed peas, drained: 15 oz can, as other beans
+169998 = { count = 102, ear = 102, small = 73, medium = 102, large = 143 }   # Corn: one ear's kernels
 
 # --- Parts of a whole fruit (2026-12-19) --------------------------------------
 # "zest of 1 lemon" or "1 lime, juiced" counts only that part. grams = per

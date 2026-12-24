@@ -80,3 +80,32 @@ def test_pinch_is_not_an_inch():
 def test_size_after_a_plain_count(line, quantity, size, unit):
     item = parse_line(line)
     assert (item.quantity, item.per_item_quantity, item.per_item_unit) == (quantity, size, unit)
+
+
+@pytest.mark.parametrize("line, quantity, unit", [
+    ("3 large apples (about 2 pounds)", 2.0, "pound"),
+    ("3 large apples, about 2 pounds, peeled", 2.0, "pound"),
+    ("4 (about 1 1/4 lb) pork chops", 1.25, "pound"),
+    ("2 onions (approximately 1 pound)", 1.0, "pound"),
+    ("3 onions (about 2 cups)", 2.0, "cup"),
+])
+def test_about_after_a_count_is_the_total(line, quantity, unit):
+    item = parse_line(line)
+    assert (item.quantity, item.unit, item.per_item_quantity) == (quantity, unit, None)
+
+
+def test_about_range_is_the_total():
+    item = parse_line("4 chicken breasts (about 1 1/2 to 2 pounds)")
+    assert (item.quantity, item.quantity_max, item.unit) == (1.5, 2.0, "pound")
+
+
+@pytest.mark.parametrize("line, quantity, size", [
+    ("4 (6-ounce) chicken breasts", 4.0, 6.0),
+    ("4 (about 6-ounce) salmon fillets", 4.0, 6.0),
+    ("2 large baking potatoes (about 8 ounces each)", 2.0, 8.0),
+    ("2 sweet potatoes, about 8 ounces apiece", 2.0, 8.0),
+    ("2 cans (about 15 oz) black beans", 2.0, 15.0),
+])
+def test_about_can_still_be_the_size_of_each(line, quantity, size):
+    item = parse_line(line)
+    assert (item.quantity, item.per_item_quantity, item.per_item_unit) == (quantity, size, "ounce")

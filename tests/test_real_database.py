@@ -113,3 +113,35 @@ def test_chicken_tenderloin_count_is_not_counted(real_db):
     item = Item("chicken tenderloins", 8, None, text="8 chicken tenderloins")
     line = analyze([item], real_db, load_default_overrides()).lines[0]
     assert not line.counted
+
+
+@pytest.mark.parametrize("item, fdc_id, kcal", [
+    (Item("bottom round beef roast", 3, "pounds", fdc_id=170631, text="3 lb bottom round beef roast"), 174058, 1905),
+    (Item("top round roast", 2, "pounds", fdc_id=171756, text="2 lb top round roast"), 173983, 1161),
+    (Item("yellow potatoes", 1, "pound", fdc_id=790646, text="1 lb yellow potatoes"), 2346403, 325),
+    (Item("Yukon gold potatoes", 3, "medium", fdc_id=2346403, text="3 medium Yukon gold potatoes"), 2346403, 457),
+    (Item("Worcestershire", 1, "tablespoon", text="1 tablespoon Worcestershire"), 2707447, 12),
+    (Item("dried black-eyed peas", 1, "cup", fdc_id=2644284, text="1 cup dried black-eyed peas"), 173758, 561),
+    (Item("black-eyed peas", 1, "cup", text="1 cup cooked black-eyed peas"), 173759, 198),
+    (Item("skim milk", 1, "cup", fdc_id=2705401, text="1 cup skim milk"), 171269, 83),
+    (Item("low-sodium beef broth", 1, "cup", fdc_id=171609, text="1 cup low-sodium beef broth"), 172889, 13),
+    (Item("coleslaw", 1, "package", fdc_id=2709815, text="1 package coleslaw"), 169975, 99),
+    (Item("coleslaw", 1, "cup", fdc_id=2709815, text="1 cup coleslaw"), 2709815, 257),
+    (Item("coleslaw mix", 4, "cups", fdc_id=2709817, text="4 cups coleslaw mix"), 169975, 70),
+    (Item("russet potatoes", 2, "cups", fdc_id=2346401, text="2 cups diced russet potatoes"), 2346401, 243),
+    (Item("plain nonfat yogurt", 1, "cup", fdc_id=2647437, text="1 cup plain nonfat yogurt"), 2647437, 123),
+    (Item("low-fat buttermilk", 1, "cup", fdc_id=2259792, text="1 cup low-fat buttermilk"), 2259792, 105),
+    (Item("ground flaxseed", 2, "tablespoons", fdc_id=2262075, text="2 tablespoons ground flaxseed"), 2262075, 72),
+    (Item("cashews", 2, "tablespoons", fdc_id=2515374, text="2 tablespoons cashews"), 2515374, 87),
+    (Item("stevia sweetener", 1, "tablespoon", fdc_id=170679, text="1 tablespoon stevia sweetener"), 2710264, 0),
+    (Item("corn cobs", 4, None, fdc_id=168544, text="4 corn cobs"), 169998, 351),
+    (Item("corn", 4, "ears", fdc_id=2709783, text="4 ears corn"), 169998, 351),
+    (Item("corn", 1, "can", fdc_id=2709783, text="1 can corn"), 169214, 289),
+    (Item("black-eyed peas", 1, "can", per_item_quantity=15, per_item_unit="ounce",
+          text="1 can (15 oz) black-eyed peas, drained"), 173759, 296),
+])
+def test_second_comparison_lines(real_db, item, fdc_id, kcal):
+    line = analyze([item], real_db, load_default_overrides()).lines[0]
+    assert line.counted, line.reason
+    assert line.fdc_id == fdc_id
+    assert line.nutrients["energy_kcal"] == pytest.approx(kcal, abs=1)

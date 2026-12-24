@@ -11,6 +11,10 @@ from ingredient_parser.dataclasses import CompositeIngredientAmount
 from recipe_nutrition.calculate import Item
 from recipe_nutrition.units import CONTAINER_UNITS, is_mass, is_volume, normalize_unit
 
+EACH_WORD = re.compile(r"\b(each|apiece)\b", re.IGNORECASE)
+# "6-ounce", "1/2-lb": a size of one item, not a total.
+HYPHENATED_SIZE = re.compile(r"\d-(ounce|oz|pound|lb|gram|g)\b", re.IGNORECASE)
+
 
 def parse_line(text):
     """Parse one ingredient line into an Item, or None if it names nothing."""
@@ -32,8 +36,11 @@ def from_parsed(parsed, text):
     if parsed.amount:
         main = parsed.amount[0]
         item.quantity, item.unit, item.quantity_max = amount_parts(main)
+        total = approximate_total(parsed.amount, text)
         size = find_size(parsed.amount)
-        if size is not None:
+        if total is not None:
+            item.quantity, item.unit, item.quantity_max = amount_parts(total)
+        elif size is not None:
             item.per_item_quantity, item.per_item_unit, _ = amount_parts(size)
         else:
             stated = stated_weight(parsed.amount)
@@ -54,6 +61,26 @@ def is_inch_size(unit):
     if unit is None:
         return False
     return re.search(r"\binch", unit.lower()) is not None
+
+
+def approximate_total(amounts, text):
+    """The "about 2 pounds" in "3 large apples (about 2 pounds)", or None.
+
+    After a plain count, an "about" weight or volume is all the items
+    together. It is the size of each when the line says so ("about 8
+    ounces each") or writes it as a size ("about 6-ounce fillets").
+    """
+    if normalize_unit(unit_text(getattr(amounts[0], "unit", None))) is not None:
+        return None
+    if EACH_WORD.search(text) or HYPHENATED_SIZE.search(text):
+        return None
+    for amount in amounts[1:]:
+        unit = normalize_unit(unit_text(getattr(amount, "unit", None)))
+        if not is_mass(unit) and not is_volume(unit):
+            continue
+        if getattr(amount, "APPROXIMATE", False) and not getattr(amount, "SINGULAR", False):
+            return amount
+    return None
 
 
 def stated_weight(amounts):
